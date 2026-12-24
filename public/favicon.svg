@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="FlowPoint">
+  <rect width="64" height="64" fill="#0A0B0D"/>
+  <path d="M10 34 C 22 34, 24 20, 34 20 S 44 46, 53 44" fill="none" stroke="#F3EFE7" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="30" cy="24" r="4.5" fill="#FF4B1F"/>
+  <path d="M47 38 L 53 44 L 46 50" fill="none" stroke="#F3EFE7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

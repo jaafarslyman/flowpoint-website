@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /book/confirmed/
+Disallow: /book/manage/
+Disallow: /unsubscribe/
+Disallow: /404
+Disallow: /_kit/
+Disallow: /__dev/
+
+Sitemap: https://flowpoint.sbs/sitemap.xml

@@ -1,0 +1,15 @@
+/* TEAM */
+FlowPoint AI
+Contact: info@flowpoint.sbs
+Location: United States
+Founder: Jaafar
+
+/* THANKS */
+Instrument Serif, Instrument Sans and JetBrains Mono (SIL Open Font License 1.1)
+GreenSock (GSAP) for motion
+
+/* SITE */
+Standards: TypeScript strict, semantic HTML, WCAG 2.2 AA target
+Components: Vite, hand-written CSS, GSAP
+No trackers. No cookies. No stock photos.
+Design direction: /design.md

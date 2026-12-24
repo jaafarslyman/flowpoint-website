@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flowpoint-site",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "OWNER_TIMEZONE": "America/New_York",
+    "SITE_URL": "https://flowpoint.sbs",
+    "FROM_ADDRESS": "info@flowpoint.sbs",
+    "OWNER_EMAIL": "info@flowpoint.sbs",
+    "MEETING_LINK": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "flowpoint-db",
+      "database_id": "{{D1_DATABASE_ID}}",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 * * * *"]
+  }
+}

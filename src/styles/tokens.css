@@ -1,0 +1,90 @@
+/* FlowPoint AI — "The Desk" design tokens. Ink and vellum. */
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Core palette */
+  --ink: #0a0b0d;
+  --graphite: #14161a;
+  --bone: #f3efe7;
+  --paper: #fbf9f4;
+  --signal: #ff4b1f;
+  --verdigris: #2f6f62;
+
+  /* Derived neutral steps, oklch */
+  --ink-90: oklch(0.22 0.006 264);
+  --ink-75: oklch(0.32 0.008 260);
+  --ink-60: oklch(0.44 0.008 260);
+  --ink-45: oklch(0.56 0.008 85);
+  --line: oklch(0.87 0.011 90);
+  --line-ink: oklch(0.3 0.006 260);
+  --bone-dim: oklch(0.82 0.014 88);
+  --paper-dim: oklch(0.93 0.012 90);
+  --verdigris-light: #8fc3b6;
+  --error: #b4230a;
+  --error-bg: #fbede8;
+
+  /* Type */
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --step--1: clamp(0.82rem, 0.8rem + 0.1vw, 0.88rem);
+  --step-0: clamp(1rem, 0.96rem + 0.18vw, 1.08rem);
+  --step-1: clamp(1.15rem, 1.05rem + 0.45vw, 1.35rem);
+  --step-2: clamp(1.45rem, 1.25rem + 0.9vw, 1.9rem);
+  --step-3: clamp(2rem, 1.5rem + 2vw, 3.1rem);
+  --step-4: clamp(2.6rem, 1.7rem + 3.6vw, 4.8rem);
+  --step-5: clamp(3.2rem, 1.6rem + 6.4vw, 7.5rem);
+
+  /* Space and layout */
+  --gutter: clamp(1.15rem, 4vw, 3.5rem);
+  --max: 1360px;
+  --header-h: 72px;
+  --section-pad: clamp(4.25rem, 8.5vw, 8rem);
+  --radius: 0px;
+
+  /* Motion tokens (mirrored in src/scripts/motion.ts) */
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  --dur-3: 420ms;
+  --dur-4: 720ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Focus ring token, overridden on ink */
+  --focus: var(--ink);
+  color-scheme: light;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --header-h: 64px;
+  }
+}

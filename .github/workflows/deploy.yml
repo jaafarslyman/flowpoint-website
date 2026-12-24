@@ -1,0 +1,63 @@
+name: Deploy FlowPoint site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      CRM_WEBHOOK_SECRET: ${{ secrets.CRM_WEBHOOK_SECRET }}
+      IP_HASH_SALT: ${{ secrets.IP_HASH_SALT }}
+      MANAGE_TOKEN_SECRET: ${{ secrets.MANAGE_TOKEN_SECRET }}
+      ALLOW_PLACEHOLDERS: ${{ vars.ALLOW_PLACEHOLDERS }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Check placeholders
+        run: npm run check:placeholders
+
+      - name: Build static site
+        run: npm run build
+
+      - name: Apply D1 migrations
+        run: npx --yes wrangler@4 d1 migrations apply DB --remote
+
+      - name: Deploy Worker and static assets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --yes
+
+      - name: Set Worker secrets
+        run: |
+          printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY
+          printf '%s' "$CRM_WEBHOOK_SECRET" | npx --yes wrangler@4 secret put CRM_WEBHOOK_SECRET
+          printf '%s' "$IP_HASH_SALT" | npx --yes wrangler@4 secret put IP_HASH_SALT
+          printf '%s' "$MANAGE_TOKEN_SECRET" | npx --yes wrangler@4 secret put MANAGE_TOKEN_SECRET
