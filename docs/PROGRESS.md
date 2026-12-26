@@ -27,7 +27,8 @@ Track each numbered item from the brief. Tick when done. Commit often.
 ## Performance and accessibility budget
 - [ ] 16. Mobile Lighthouse: Performance 90+, Accessibility 95+, Best Practices 95+, SEO 95+; LCP < 2.5s on 4G; CLS < 0.1. Contrast 4.5:1, tap targets 44px, visible focus. Scores printed in the report (or say which budget could not be met and why).
   - Implemented: 18px body, 56px mobile buttons, 44px tap targets, visible :focus-visible, lazy calendar, no trackers. Not measured: this VM has no Chrome/Chromium, so Lighthouse could not run here.
-- [ ] 17. Run tests and build, deploy to the same URL, update docs/PROGRESS.md, report file by file.
+- [x] 17. Run tests and build, deploy to the same URL, update docs/PROGRESS.md, report file by file.
+  - Done 2026-12-26. Build, typecheck, 78 tests and placeholder check pass. Deployed to https://flowpoint-ai-34xv5f.freebuff.site (published, verified with live curl checks).
 
 ## Report
 - [ ] 17. Run tests and build, deploy to the same URL, update docs/PROGRESS.md, report file by file.
