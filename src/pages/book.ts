@@ -60,7 +60,6 @@ export function renderBook(): string {
   const body = `
 <section class="page-hero page-hero--compact section--ink">
   <div class="container page-hero-inner">
-    <p class="eyebrow mono">FLOWPOINT AI / BOOK A CALL</p>
     <h1 class="display-2">${esc(c.h1)}</h1>
     <p class="lede page-lede">${esc(c.sub)}</p>
   </div>
@@ -68,7 +67,7 @@ export function renderBook(): string {
 <section class="section section--paper booking-section">
   <div class="container booking-layout">
     <div class="booking-main">
-      <ol class="booking-steps" aria-label="Booking steps">
+      <ol class="booking-steps booking-steps--top" aria-label="Booking steps">
         ${c.steps
           .map(
             (step, i) =>
@@ -76,7 +75,7 @@ export function renderBook(): string {
           )
           .join("")}
       </ol>
-      <p class="booking-fallback">Calendar not loading? Write to <a class="text-link" href="mailto:info@flowpoint.sbs">info@flowpoint.sbs</a> and we will book it by hand.</p>
+      <p class="booking-fallback" data-booking-fallback hidden>Calendar not loading? Write to <a class="text-link" href="mailto:info@flowpoint.sbs">info@flowpoint.sbs</a> and we will book it by hand.</p>
       ${errorSummary()}
 
       <section class="booking-panel" data-step-panel="1" aria-labelledby="booking-pick-title">
@@ -86,7 +85,7 @@ export function renderBook(): string {
           <label for="tz-select">Time zone</label>
           <div class="tz-row">
             <select id="tz-select" data-tz-select></select>
-            <button class="btn btn--outline btn--small" type="button" data-tz-apply>Use this time zone</button>
+            <button class="btn btn--secondary btn--small" type="button" data-tz-apply>Use this time zone</button>
           </div>
         </div>
         <div class="calendar">
@@ -102,6 +101,14 @@ export function renderBook(): string {
         </div>
         <p class="booking-empty" data-booking-empty hidden>${esc(c.states.empty)} <a class="text-link" href="/contact/">Send a note instead</a>.</p>
         <p class="booking-owner-hours mono">Owner hours: Mon to Fri, ${esc(BOOKING.openTime)} to ${esc(BOOKING.closeTime)} (${esc(BOOKING.ownerTimezone)}).</p>
+        <ol class="booking-steps booking-steps--mobile" aria-hidden="true">
+          ${c.steps
+            .map(
+              (step, i) =>
+                `<li class="booking-step${i === 0 ? " is-current" : ""}" data-booking-step="${i + 1}"><span class="booking-step-num mono">${i + 1}</span><span>${esc(step)}</span></li>`,
+            )
+            .join("")}
+        </ol>
         <div class="booking-actions booking-actions--pick">
           <button class="btn btn--primary" type="button" data-step-continue disabled>Continue</button>
         </div>
@@ -124,7 +131,7 @@ export function renderBook(): string {
           </div>
           <input type="hidden" name="startedAt" value="" data-started-at>
           <div class="booking-actions">
-            <button class="btn btn--outline" type="button" data-step-back>Back</button>
+            <button class="btn btn--secondary" type="button" data-step-back>Back</button>
             <button class="btn btn--primary" type="submit" data-step2-continue>Continue</button>
           </div>
         </section>
@@ -133,7 +140,7 @@ export function renderBook(): string {
           <h2 class="h3" id="booking-confirm-title">Confirm</h2>
           <div class="review" data-review></div>
           <div class="booking-actions booking-actions--confirm">
-            <button class="btn btn--outline" type="button" data-step2-back>Back</button>
+            <button class="btn btn--secondary" type="button" data-step2-back>Back</button>
             <button class="btn btn--primary btn--signal" type="submit" data-confirm-button>${esc(c.button)}</button>
           </div>
           <p class="form-hint">${esc(c.hint)}</p>
@@ -142,19 +149,23 @@ export function renderBook(): string {
       </form>
     </div>
 
-    <aside class="booking-side" aria-label="Your selected time">
+    <aside class="booking-side" aria-label="What happens on the call">
+      <div class="call-panel" data-reveal>
+        <p class="side-label">What happens on the call</p>
+        <p class="call-panel-lead">Bring one mailbox. We read it together, then say what we would take off your desk.</p>
+        <ul class="call-panel-list">
+          <li>Thirty minutes. No slides.</li>
+          <li>You ask what you want. We answer plainly.</li>
+          <li>You leave with a clear next step, or a clear no.</li>
+        </ul>
+      </div>
       <div class="ticket" data-ticket hidden>
-        <p class="ticket-label mono">FLOWPOINT AI / CALL</p>
+        <p class="ticket-label">Sample data · held time</p>
         <p class="ticket-time" data-ticket-date></p>
         <p class="ticket-clock mono" data-ticket-time></p>
         <p class="ticket-tz mono" data-ticket-tz></p>
         <p class="ticket-status mono" data-ticket-status>Held while you finish</p>
         <div class="ticket-stamp" data-ticket-stamp aria-hidden="true">${stamp("stamp--size-sm")}</div>
-      </div>
-      <div class="booking-aside-note">
-        <p class="mono label">What happens on the call</p>
-        <p>We look at your inbox, you ask what you want, and we tell you plainly whether FlowPoint fits.</p>
-        <p class="mono">Thirty minutes. No slides.</p>
       </div>
     </aside>
   </div>
@@ -177,19 +188,18 @@ export function renderBookConfirmed(): string {
   const body = `
 <section class="section section--paper confirmed-section">
   <div class="container confirmed-wrap">
-    <p class="eyebrow mono">FLOWPOINT AI / BOOKING</p>
     <h1 class="display">${esc(cd.h1)}</h1>
     <div class="confirmed-body" data-confirmed-content>
       <p class="loading-line mono">${esc(cd.loading)}</p>
     </div>
     <div class="confirmed-actions" data-confirmed-actions hidden>
       <button class="btn btn--primary" type="button" data-download-ics>${esc(cd.addToCalendar)}</button>
-      <a class="btn btn--outline" href="/book/manage/" data-manage-link>${esc(cd.changeOrCancel)}</a>
+      <a class="btn btn--secondary" href="/book/manage/" data-manage-link>${esc(cd.changeOrCancel)}</a>
     </div>
     <div class="confirmed-stamp" data-confirmed-stamp hidden aria-hidden="true">${stamp("stamp--size-md stamp--static")}</div>
     <p class="confirmed-tool" data-confirmed-tool hidden>
       ${esc(cd.next)}
-      <a class="text-link" href="${TOOL_URL}" target="_blank" rel="noopener">Start the free check<span class="visually-hidden"> (opens in a new tab)</span></a>.
+      <a class="text-link" href="${TOOL_URL}">Start the free check</a>.
     </p>
   </div>
 </section>`;
@@ -211,7 +221,6 @@ export function renderBookManage(): string {
   const body = `
 <section class="section section--paper manage-section">
   <div class="container manage-wrap">
-    <p class="eyebrow mono">FLOWPOINT AI / BOOKING</p>
     <h1 class="display-2">${esc(m.h1)}</h1>
     <div class="error-summary" role="alert" tabindex="-1" data-manage-error hidden></div>
     <div class="manage-body" data-manage-content>

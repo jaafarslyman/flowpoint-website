@@ -1,5 +1,23 @@
-import { CONTACT_EMAIL, FROM_ADDRESS, POSTAL_ADDRESS, SITE_URL, TOOL_URL } from "../content/site.ts";
+import { CONTACT_EMAIL, FROM_ADDRESS, SITE_URL } from "../content/site.ts";
 import type { BookingRow, ContactInput } from "./types.ts";
+import {
+  WORKLOAD_CONSENT_VERSION,
+  WORKLOAD_HANDLER,
+  WORKLOAD_MINUTES,
+  WORKLOAD_REDO,
+  WORKLOAD_REQUESTS,
+  WORKLOAD_SYSTEM,
+  formatCost,
+  formatCount,
+  formatHours,
+  formulaLines,
+  optionLabel,
+  redoPercent,
+  type WorkloadAnswers,
+  type WorkloadInput,
+  type WorkloadNumbers,
+  type WorkloadResult,
+} from "./workload.ts";
 import {
   firstName,
   formatDateLong,
@@ -24,6 +42,8 @@ export interface EmailMessage {
   text: string;
   html: string;
   attachments?: EmailAttachment[];
+  /** Extra headers such as List-Unsubscribe. Resend accepts a headers object. */
+  headers?: Record<string, string>;
 }
 
 export type EmailBooking = Pick<
@@ -51,7 +71,7 @@ export function escapeHtml(value: string): string {
 }
 
 function footerText(): string {
-  return `FlowPoint AI, ${POSTAL_ADDRESS}.`;
+  return "FlowPoint AI.";
 }
 
 function htmlBody(paragraphs: string[]): string {
@@ -142,7 +162,7 @@ export function bookingConfirmation(booking: EmailBooking, manageUrl: string, me
       `Your call is booked for ${date} at ${time} ${tz}. It runs thirty minutes.`,
       "Add it to your calendar: the invite is attached.",
       `Change or cancel: ${manageUrl}`,
-      `Before the call, the free Certificate Workload Check is worth six taps: ${TOOL_URL}`,
+      `Before the call, the free Certificate Workload Check takes a few minutes: ${SITE_URL}/workload-check/`,
       "Jaafar",
       "FlowPoint AI",
     ],
@@ -249,3 +269,158 @@ export function contactOwnerNotification(contact: ContactInput): EmailMessage {
     contact.message,
   ]);
 }
+
+/* ---------- Certificate Workload Check emails ---------- */
+
+export function bookUrlFor(): string {
+  return `${SITE_URL}/book/`;
+}
+
+export function privacyUrlFor(): string {
+  return `${SITE_URL}/privacy/`;
+}
+
+export function workloadUrlFor(): string {
+  return `${SITE_URL}/workload-check/`;
+}
+
+/** Unsubscribe page URL with the address prefilled, as used in the email body and headers. */
+export function unsubscribeUrlFor(email: string): string {
+  return `${SITE_URL}/unsubscribe/?email=${encodeURIComponent(email)}`;
+}
+
+function htmlLink(href: string, label: string): string {
+  return `<a href="${escapeHtml(href)}" style="color:#0A0B0D">${escapeHtml(label)}</a>`;
+}
+
+function workloadHtml(blocks: string[]): string {
+  const body = blocks.join("");
+  const footer = `<p style="margin:24px 0 0 0;padding-top:12px;border-top:1px solid #D8D2C6;font-size:12px;line-height:1.5;color:#4A4A4A">${escapeHtml(footerText())}</p>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FlowPoint AI</title></head><body style="margin:0;padding:24px;background:#FBF9F4;font-family:Arial,Helvetica,sans-serif;font-size:15px"><div style="max-width:560px;margin:0 auto;background:#FBF9F4">${body}${footer}</div></body></html>`;
+}
+
+function wp(html: string): string {
+  return `<p style="margin:0 0 14px 0;line-height:1.55;color:#0A0B0D">${html}</p>`;
+}
+
+export interface WorkloadEmailInput {
+  email: string;
+  answers: WorkloadAnswers;
+  rate: number;
+  result: WorkloadResult;
+}
+
+/**
+ * The visitor's result email. Plain text plus minimal HTML, no images or tracking pixels.
+ * Subject is exact. List-Unsubscribe carries the mailto address and the https unsubscribe URL;
+ * List-Unsubscribe-Post enables one-click unsubscribe (RFC 8058).
+ */
+export function workloadResultEmail(input: WorkloadEmailInput): EmailMessage {
+  const { email, answers, rate, result } = input;
+  const cost = formatCost(result.cost);
+  const bookUrl = bookUrlFor();
+  const privacyUrl = privacyUrlFor();
+  const unsubscribeUrl = unsubscribeUrlFor(email);
+  const redoLabel = `${optionLabel(WORKLOAD_REDO, answers.redo)} (${redoPercent(result.redoShare)})`;
+  const formula = formulaLines(result, rate);
+  const summaryLines = [
+    `Certificate requests per week: ${formatCount(result.requests)}`,
+    `Minutes per request: ${formatCount(result.minutes)} min`,
+    `Redo frequency: ${redoLabel}`,
+    `Weekly hours: ${formatHours(result.weekly)}`,
+    `Monthly hours: ${formatHours(result.monthly)}`,
+    `Hourly rate: ${formatCost(rate)}`,
+    `Estimated cost: ${cost} per month`,
+  ];
+  const text = [
+    "Hello,",
+    "",
+    "Your Certificate Workload Check estimate is below.",
+    "",
+    ...summaryLines,
+    "",
+    "How the estimate is calculated:",
+    ...formula,
+    "",
+    "This is an estimate. Your number will differ.",
+    "",
+    `Want to talk it through? Book a call: ${bookUrl}`,
+    "",
+    `Privacy policy: ${privacyUrl}`,
+    `Unsubscribe: ${unsubscribeUrl}`,
+    "",
+    footerText(),
+  ].join("\n");
+
+  const html = workloadHtml([
+    wp("Hello,"),
+    wp("Your Certificate Workload Check estimate is below."),
+    `<div style="margin:0 0 14px 0;padding:12px 14px;border:1px solid #D8D2C6;background:#F3EFE7;font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.6;color:#0A0B0D">${summaryLines.map((line) => escapeHtml(line)).join("<br>")}</div>`,
+    wp("How the estimate is calculated:"),
+    `<div style="margin:0 0 14px 0;padding:12px 14px;border:1px solid #D8D2C6;background:#FBF9F4;font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.6;color:#0A0B0D">${formula.map((line) => escapeHtml(line)).join("<br>")}</div>`,
+    wp(escapeHtml("This is an estimate. Your number will differ.")),
+    wp(`${escapeHtml("Want to talk it through?")} ${htmlLink(bookUrl, "Book a call")}`),
+    wp(`${htmlLink(privacyUrl, "Privacy policy")} &middot; ${htmlLink(unsubscribeUrl, "Unsubscribe")}`),
+  ]);
+
+  return {
+    to: email,
+    from: `FlowPoint <${FROM_ADDRESS}>`,
+    replyTo: CONTACT_EMAIL,
+    subject: "Your Certificate Workload Check",
+    text,
+    html,
+    headers: {
+      "List-Unsubscribe": `<mailto:${CONTACT_EMAIL}>, <${unsubscribeUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
+}
+
+export interface WorkloadOwnerInput {
+  id: string;
+  input: WorkloadInput;
+  result: WorkloadResult;
+  numbers: WorkloadNumbers;
+  consentAt: number;
+  suppressed: boolean;
+  emailed: boolean;
+}
+
+/** Internal notification to info@flowpoint.sbs with every field and the lead token. */
+export function workloadOwnerNotification(data: WorkloadOwnerInput): EmailMessage {
+  const { input, result, numbers } = data;
+  const answers = input.answers;
+  const lines = [
+    `Check id: ${data.id}`,
+    `Email: ${input.email}`,
+    `Agency size: ${input.agency_size}`,
+    `State: ${input.state}`,
+    `Requests per week: ${optionLabel(WORKLOAD_REQUESTS, answers.requests)} (assumed ${formatCount(result.requests)})`,
+    `Minutes each: ${optionLabel(WORKLOAD_MINUTES, answers.minutes)} (assumed ${formatCount(result.minutes)})`,
+    `Redo frequency: ${optionLabel(WORKLOAD_REDO, answers.redo)} (${redoPercent(result.redoShare)})`,
+    `Who handles them: ${optionLabel(WORKLOAD_HANDLER, answers.handler)}`,
+    `Agency management system: ${optionLabel(WORKLOAD_SYSTEM, answers.system)}`,
+    `Hourly rate: ${formatCost(input.rate)}`,
+    `Weekly hours: ${formatHours(result.weekly)} (base ${numbers.baseWeeklyHours}, redos ${numbers.redoWeeklyHours})`,
+    `Monthly hours: ${formatHours(result.monthly)}`,
+    `Monthly cost: ${formatCost(result.cost)}`,
+    `Consent: ${data.input.consent ? "yes" : "no"} (${WORKLOAD_CONSENT_VERSION}, ${new Date(data.consentAt * 1000).toISOString()})`,
+    `Lead token: ${input.lead_token || "(none)"}`,
+    `Suppressed address: ${data.suppressed ? "yes" : "no"}`,
+    `Result email sent: ${data.emailed ? "yes" : "no"}`,
+  ];
+  const text = [...lines, "", footerText()].join("\n");
+  const html = workloadHtml([
+    `<div style="margin:0 0 14px 0;padding:12px 14px;border:1px solid #D8D2C6;background:#FBF9F4;font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.6;color:#0A0B0D">${lines.map((line) => escapeHtml(line)).join("<br>")}</div>`,
+  ]);
+  return {
+    to: ownerEmail(),
+    from: `FlowPoint <${FROM_ADDRESS}>`,
+    replyTo: CONTACT_EMAIL,
+    subject: `New workload check: ${input.email}`,
+    text,
+    html,
+  };
+}
+

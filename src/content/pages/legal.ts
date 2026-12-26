@@ -26,7 +26,7 @@ export const PRIVACY_DOC: LegalDocument = {
       id: "who-we-are",
       heading: "Who we are",
       paragraphs: [
-        'FlowPoint AI ("FlowPoint", "we", "us") is operated by Jaafar {{LAST_NAME}}, doing business as FlowPoint AI, {{POSTAL_ADDRESS}}. Contact: info@flowpoint.sbs.',
+        'FlowPoint AI ("FlowPoint", "we", "us") is operated by Jaafar Slyman, doing business as FlowPoint AI. Contact: info@flowpoint.sbs.',
       ],
     },
     {
@@ -42,7 +42,7 @@ export const PRIVACY_DOC: LegalDocument = {
       items: [
         "a) Booking: your name, work email, agency name, agency size, agency management system, an optional note, your time zone and the time you booked.",
         "b) Contact: your name, work email, optional agency name and your message.",
-        "c) Workload Check: your answers to the six questions and your email address.",
+        "c) Workload Check: your email address; your answers (requests per week, minutes each, redo frequency, who handles them, agency management system, agency size, US state and hourly rate); the date and time you gave consent; the version of the consent text you agreed to; and the link token from the link you used to open the check, if that link had one.",
         "d) Email: if you write to us, we keep the correspondence. We record when you opt out.",
         "e) Technical: our hosting provider processes standard request data (such as IP address and user agent) to deliver the site and protect it from abuse. For abuse limits we store a keyed hash of your IP address, not the address itself, for a short period.",
       ],
@@ -51,14 +51,14 @@ export const PRIVACY_DOC: LegalDocument = {
       id: "what-we-do-not-collect",
       heading: "What we do not collect",
       paragraphs: [
-        "We do not use advertising or analytics trackers on this website. We do not set cookies. We use your browser's session storage only to remember your chosen time zone while the tab is open.",
+        "We do not use advertising or analytics trackers on this website. We do not set cookies. We use your browser's session storage only to remember your chosen time zone while the tab is open. The Workload Check keeps your answers in memory only while the page is open.",
       ],
     },
     {
       id: "how-we-use-it",
       heading: "How we use it",
       paragraphs: [
-        "To schedule and run calls you request; to reply to your messages; to send the Workload Check result; to follow up about FlowPoint where permitted (you can opt out at any time); to keep the service secure and prevent abuse; to meet legal obligations.",
+        "To schedule and run calls you request; to reply to your messages; to show and email the Workload Check result you asked for; to keep a record of your consent; to tell which outreach link led to a Workload Check (the link token); to follow up about FlowPoint where permitted (you can opt out at any time); to keep the service secure and prevent abuse; to meet legal obligations.",
       ],
     },
     {
@@ -79,7 +79,7 @@ export const PRIVACY_DOC: LegalDocument = {
       id: "retention",
       heading: "Retention",
       paragraphs: [
-        "Booking and contact records: {{RETENTION_PERIOD}}. Opt-out records are kept for as long as needed to honor your request. Abuse-limit hashes: deleted within 24 hours.",
+        "Booking, contact and Workload Check records: {{RETENTION_PERIOD}}. Opt-out records are kept for as long as needed to honor your request. Abuse-limit hashes: deleted within 24 hours.",
       ],
     },
     {
@@ -93,7 +93,7 @@ export const PRIVACY_DOC: LegalDocument = {
       id: "marketing-email",
       heading: "Marketing email",
       paragraphs: [
-        "We send business email to professionals at independent insurance agencies. Every marketing email identifies us, includes our postal address and has a working opt-out. We honor opt-outs promptly and never later than 10 business days.",
+        "We send business email to professionals at independent insurance agencies. Every marketing email identifies FlowPoint, includes our contact details and has a working opt-out. We honor opt-outs promptly and never later than 10 business days.",
       ],
     },
     {
@@ -127,7 +127,7 @@ export const PRIVACY_DOC: LegalDocument = {
     {
       id: "contact",
       heading: "Contact",
-      paragraphs: ["info@flowpoint.sbs or {{POSTAL_ADDRESS}}."],
+      paragraphs: ["info@flowpoint.sbs."],
     },
   ],
 };
@@ -143,7 +143,7 @@ export const TERMS_DOC: LegalDocument = {
       id: "agreement",
       heading: "Agreement",
       paragraphs: [
-        'By using flowpoint.sbs (the "Site") or booking a call, you agree to these terms. If you don\'t agree, don\'t use the Site. These terms govern the Site. FlowPoint\'s services are provided only under a separate written agreement, which controls if it conflicts with these terms. Until FlowPoint AI is registered as a company, the operator and the contracting party is Jaafar {{LAST_NAME}}, doing business as FlowPoint AI; once a company is formed, the written agreement will name it.',
+        'By using flowpoint.sbs (the "Site") or booking a call, you agree to these terms. If you don\'t agree, don\'t use the Site. These terms govern the Site. FlowPoint\'s services are provided only under a separate written agreement, which controls if it conflicts with these terms. Until FlowPoint AI is registered as a company, the operator and the contracting party is Jaafar Slyman, doing business as FlowPoint AI; once a company is formed, the written agreement will name it.',
       ],
     },
     {
@@ -185,7 +185,7 @@ export const TERMS_DOC: LegalDocument = {
       id: "estimates-and-information",
       heading: "Estimates and information",
       paragraphs: [
-        "Tools such as the Certificate Workload Check produce estimates from the answers you give. They are illustrations, not guarantees, benchmarks or quotes. Site content is general information about our services and may change.",
+        "The Certificate Workload Check is a free estimate built from the answers you give. It is an illustration, not a guarantee, benchmark, quote or promise of savings, and your number will differ. Site content is general information about our services and may change.",
       ],
     },
     {
@@ -252,7 +252,7 @@ export const TERMS_DOC: LegalDocument = {
     {
       id: "contact",
       heading: "Contact",
-      paragraphs: ["info@flowpoint.sbs, {{POSTAL_ADDRESS}}."],
+      paragraphs: ["info@flowpoint.sbs."],
     },
   ],
 };

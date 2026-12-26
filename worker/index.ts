@@ -15,6 +15,8 @@ import {
   contactOwnerNotification,
   manageUrlFor,
   ownerBookingNotification,
+  workloadOwnerNotification,
+  workloadResultEmail,
   type EmailMessage,
 } from "../src/shared/emails.ts";
 import { RATE_LIMITS, rateLimitKey, rateWindowStart } from "../src/shared/rate.ts";
@@ -34,7 +36,16 @@ import {
   validateSlotStart,
   validateToken,
   validateUnsubscribe,
+  validateWorkload,
+  isValidEmail,
+  normalizeEmail,
 } from "../src/shared/validation.ts";
+import {
+  WORKLOAD_CONSENT_VERSION,
+  calculateWorkload,
+  workloadNumbers,
+  type WorkloadRow,
+} from "../src/shared/workload.ts";
 import { base64FromUtf8 } from "../src/shared/tokens.ts";
 import { SCHEMA_STATEMENTS } from "./schema.ts";
 
@@ -66,6 +77,13 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: SECURITY_HEADERS });
+}
+
+function textResponse(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8" },
+  });
 }
 
 function bookingConfig(env: Env): BookingConfig {
@@ -171,6 +189,9 @@ async function sendEmail(env: Env, msg: EmailMessage): Promise<boolean> {
       content: base64FromUtf8(a.content),
       content_type: a.contentType,
     }));
+  }
+  if (msg.headers && Object.keys(msg.headers).length > 0) {
+    payload.headers = msg.headers;
   }
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -512,11 +533,173 @@ async function handleUnsubscribe(request: Request, env: Env, nowMs: number): Pro
   return json({ ok: true });
 }
 
+// Plain-HTML fallback: the form posts as application/x-www-form-urlencoded when
+// JavaScript is off. Map the flat fields onto the same shape validateWorkload expects.
+function readFormWorkload(text: string): Record<string, unknown> | null {
+  if (text.length > 8192) return null;
+  const p = new URLSearchParams(text);
+  return {
+    email: p.get("email") ?? "",
+    agency_size: p.get("agency_size") ?? "",
+    state: p.get("state") ?? "",
+    rate: p.get("rate") ?? "",
+    consent: p.get("consent") === "true",
+    lead_token: p.get("lead_token") ?? "",
+    website: p.get("website") ?? "",
+    startedAt: p.get("startedAt") ?? "",
+    answers: {
+      requests: p.get("requests") ?? "",
+      minutes: p.get("minutes") ?? "",
+      redo: p.get("redo") ?? "",
+      handler: p.get("handler") ?? "",
+      system: p.get("system") ?? "",
+    },
+  };
+}
+
+const WORKLOAD_NOJS_HTML = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Check received: FlowPoint AI</title></head>
+<body style="font-family: system-ui, sans-serif; max-width: 34rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.6; color: #0A0B0D;">
+<h1>Check received.</h1>
+<p>Your estimate is on its way by email. If it has not arrived in the next few minutes, write to <a href="mailto:info@flowpoint.sbs">info@flowpoint.sbs</a>.</p>
+<p><a href="/">FlowPoint AI home</a></p>
+</body></html>`;
+
+async function handleWorkload(request: Request, env: Env, nowMs: number): Promise<Response> {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (!(await allowRate(env, "workload", ip, nowMs))) return json({ error: "rate_limited" }, 429);
+  const contentType = (request.headers.get("Content-Type") || "").toLowerCase();
+  const noJs = contentType.startsWith("application/x-www-form-urlencoded");
+  const raw = noJs ? readFormWorkload(await request.text().catch(() => "")) : await readJson(request);
+  if (!raw) return json({ error: "invalid_request" }, 400);
+  const parsed = validateWorkload(raw, nowMs);
+  if (!parsed.ok) {
+    if (noJs) {
+      return new Response(WORKLOAD_NOJS_HTML, { status: 400, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+    if (parsed.bot) return json({ error: "invalid_request" }, 400);
+    return json({ error: "validation", fields: parsed.errors }, 400);
+  }
+  const input = parsed.value;
+  const result = calculateWorkload(input.answers, input.rate);
+  const numbers = workloadNumbers(result, input.rate);
+  const id = randomBookingId();
+  const nowSec = Math.floor(nowMs / 1000);
+  const row: WorkloadRow = {
+    id,
+    email: input.email,
+    answers: JSON.stringify(input.answers),
+    agency_size: input.agency_size,
+    state: input.state,
+    lead_token: input.lead_token,
+    consent_text_version: WORKLOAD_CONSENT_VERSION,
+    consent_at: nowSec,
+    base_weekly_hours: numbers.baseWeeklyHours,
+    redo_weekly_hours: numbers.redoWeeklyHours,
+    weekly_hours: numbers.weeklyHours,
+    monthly_hours: numbers.monthlyHours,
+    hourly_rate: numbers.hourlyRate,
+    monthly_cost: numbers.monthlyCost,
+    created_at: nowSec,
+  };
+  // D1 free plan: one insert per submission. No read-back.
+  try {
+    await env.DB.prepare(
+      `INSERT INTO workload_checks (id, email, answers, agency_size, state, lead_token, consent_text_version, consent_at, base_weekly_hours, redo_weekly_hours, weekly_hours, monthly_hours, hourly_rate, monthly_cost, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        row.id,
+        row.email,
+        row.answers,
+        row.agency_size,
+        row.state,
+        row.lead_token,
+        row.consent_text_version,
+        row.consent_at,
+        row.base_weekly_hours,
+        row.redo_weekly_hours,
+        row.weekly_hours,
+        row.monthly_hours,
+        row.hourly_rate,
+        row.monthly_cost,
+        row.created_at,
+      )
+      .run();
+  } catch {
+    return json({ error: "server_error" }, 500);
+  }
+  // D1 free plan: one suppression read. A suppressed address asked for this result, so it
+  // still gets it once (on screen and by email). It is only flagged, never added to a list.
+  let suppressed = false;
+  try {
+    const found = await env.DB.prepare("SELECT email FROM suppression WHERE email = ?").bind(input.email).first();
+    suppressed = Boolean(found);
+  } catch {
+    suppressed = false;
+  }
+  const emailed = await sendEmail(
+    env,
+    workloadResultEmail({ email: input.email, answers: input.answers, rate: input.rate, result }),
+  );
+  await sendEmail(
+    env,
+    workloadOwnerNotification({ id, input, result, numbers, consentAt: nowSec, suppressed, emailed }),
+  );
+  await postCrm(env, "workload_check", {
+    id,
+    email: input.email,
+    answers: input.answers,
+    agency_size: input.agency_size,
+    state: input.state,
+    rate: input.rate,
+    lead_token: input.lead_token,
+    consent_text_version: WORKLOAD_CONSENT_VERSION,
+    consent_at: new Date(nowSec * 1000).toISOString(),
+    weekly_hours: numbers.weeklyHours,
+    monthly_hours: numbers.monthlyHours,
+    monthly_cost: numbers.monthlyCost,
+    suppressed,
+  });
+  if (noJs) {
+    return new Response(WORKLOAD_NOJS_HTML, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  }
+  return json({ ok: true, emailed, result: numbers });
+}
+
+// RFC 8058 one-click unsubscribe: the mail provider POSTs List-Unsubscribe=One-Click to
+// /unsubscribe/?email=... with no Origin header. Accepts only a valid address.
+async function handleOneClickUnsubscribe(request: Request, env: Env, nowMs: number): Promise<Response> {
+  const url = new URL(request.url);
+  const email = normalizeEmail(url.searchParams.get("email"));
+  if (!isValidEmail(email)) return textResponse("Invalid request", 400);
+  let body = "";
+  try {
+    body = await request.text();
+  } catch {
+    body = "";
+  }
+  if (body.length > 1024 || !/List-Unsubscribe=One-Click/i.test(body)) return textResponse("Invalid request", 400);
+  const nowSec = Math.floor(nowMs / 1000);
+  try {
+    await env.DB.prepare("INSERT INTO suppression (email, created_at, source) VALUES (?, ?, 'unsubscribe') ON CONFLICT(email) DO NOTHING")
+      .bind(email, nowSec)
+      .run();
+  } catch {
+    return textResponse("Server error", 500);
+  }
+  return textResponse("", 200);
+}
+
 async function route(request: Request, env: Env, nowMs: number): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const method = request.method.toUpperCase();
 
+  if (path === "/unsubscribe" && method === "POST") {
+    await ensureSchema(env);
+    return handleOneClickUnsubscribe(request, env, nowMs);
+  }
   if (!path.startsWith("/api/")) {
     if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response("Not found", { status: 404 });
@@ -531,6 +714,7 @@ async function route(request: Request, env: Env, nowMs: number): Promise<Respons
   if (path === "/api/booking/reschedule" && method === "POST") return handleReschedule(request, env, nowMs);
   if (path === "/api/contact" && method === "POST") return handleContact(request, env, nowMs);
   if (path === "/api/unsubscribe" && method === "POST") return handleUnsubscribe(request, env, nowMs);
+  if (path === "/api/workload" && method === "POST") return handleWorkload(request, env, nowMs);
   if (path.startsWith("/api/")) return json({ error: "not_found" }, 404);
   return json({ error: "not_found" }, 404);
 }

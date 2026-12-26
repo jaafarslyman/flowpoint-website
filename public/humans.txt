@@ -12,4 +12,3 @@ GreenSock (GSAP) for motion
 Standards: TypeScript strict, semantic HTML, WCAG 2.2 AA target
 Components: Vite, hand-written CSS, GSAP
 No trackers. No cookies. No stock photos.
-Design direction: /design.md

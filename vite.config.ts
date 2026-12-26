@@ -17,10 +17,8 @@ const entries = [
   "privacy/index.html",
   "terms/index.html",
   "unsubscribe/index.html",
-  "colophon/index.html",
   "404/index.html",
   "404.html",
-  "_kit/index.html",
 ].filter((p) => fs.existsSync(p));
 
 export default defineConfig({

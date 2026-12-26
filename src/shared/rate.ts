@@ -6,6 +6,7 @@ export const RATE_LIMITS = {
   booking: 5,
   contact: 10,
   unsubscribe: 10,
+  workload: 5,
 } as const;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;

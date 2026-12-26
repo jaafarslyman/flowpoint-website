@@ -1,6 +1,6 @@
 # FlowPoint AI website
 
-The public website for FlowPoint AI: a static multi-page marketing site, a working online booking system, a contact form, legal pages and machine-readable design documentation.
+The public website for FlowPoint AI: a static multi-page marketing site, a working online booking system, the Certificate Workload Check, a contact form, legal pages and machine-readable design documentation.
 
 - Frontend: Vite + TypeScript (strict) + hand-written CSS + GSAP. No React, no Tailwind, no UI kit.
 - Backend: Cloudflare Worker + D1 + Resend (transactional email) + one hourly Cron Trigger.
@@ -44,6 +44,7 @@ npm run dev
 | `npm run typecheck` | `tsc` for the site/tests and separately for the Worker. |
 | `npm test` | Node test runner. Unit tests for shared logic plus an end-to-end mock API test. |
 | `npm run check:placeholders` | Lists every `{{placeholder}}` in source content. Fails unless `ALLOW_PLACEHOLDERS=1`; also fails on unknown tokens or tokens missing from `TODO.md`. |
+| `npm run check:typography` | Fails if any CSS font-size is below 14px (13px for mono). `build` runs it on `dist/`, `check` runs it on `src/styles`. |
 | `npm run mock-api` | Start only the mock API. |
 
 `ALLOW_PLACEHOLDERS=1 npm run build` is the way to build locally while placeholders are still open. Do not deploy with placeholders if you can avoid it.
@@ -60,19 +61,22 @@ src/
     validation.ts          Input cleaning, validation and bot checks
     tokens.ts              Random tokens, SHA-256, HMAC, constant-time compare
     ics.ts                 RFC 5545 invite builder (fold, escape, UTC dates, METHOD REQUEST/CANCEL)
-    emails.ts              Plain-text + minimal HTML email templates
+    emails.ts              Plain-text + minimal HTML email templates (booking, contact, workload check)
+    workload.ts            Certificate Workload Check options, states, consent text/version, calculation
     rate.ts / reminders.ts Hourly rate windows and reminder window
     types.ts               Shared types
   templates/               Layout, head/meta/JSON-LD, header, footer, stamp, palette
   pages/                   Page renderers and the route table (routes.ts)
   styles/                  tokens.css, base.css, components.css, pages.css, subpages.css, booking.css
-  scripts/                 main.ts plus page scripts (home, book, confirmed, manage, contact, ...)
+  scripts/                 main.ts plus page scripts (home, book, confirmed, manage, contact, workload, ...)
 worker/index.ts            Cloudflare Worker: /api routes, Resend, D1, cron reminders, CRM hook
 mock-api/server.mjs        Local pure-Node API with JSON store and .eml outbox
 migrations/0001_init.sql   D1 schema and the partial unique index that blocks double booking
-scripts/                   generate-pages.mjs, check-placeholders.mjs, dev.mjs, make-og.mjs
-public/                    Fonts, favicon, manifest, robots.txt, design.md, llms.txt, OG SVGs, _headers
-tests/                     node:test files (availability, validation/tokens/rate, ICS/emails, mock API)
+migrations/0002_workload.sql  D1 schema for workload_checks (Certificate Workload Check submissions)
+scripts/                   generate-pages.mjs, check-placeholders.mjs, check-typography.mjs, dev.mjs, make-og.mjs
+public/                    Fonts, favicon, manifest, robots.txt, llms.txt, OG PNGs, _headers
+docs/                      PROGRESS.md, design.md (internal design notes)
+tests/                     node:test files (availability, validation/tokens/rate, ICS/emails, workload, mock API)
 design/og/                 OG SVG sources (1200x630)
 ```
 
@@ -80,7 +84,7 @@ Generated HTML files at the project root (`index.html`, `product/index.html`, ..
 
 ### Changing facts
 
-Edit `src/content/site.ts` for the contact email, tool URL, pricing mode, legal entity, postal address, desk hours, booking configuration and FAQ/packages. Edit `src/content/pages/*` for page copy. Run `npm run generate` or `npm run dev`.
+Edit `src/content/site.ts` for the contact email, the workload check path (`TOOL_URL` = `/workload-check/`), pricing mode, legal entity, desk hours, booking configuration and FAQ/packages. The website shows no postal address; the operator line is "Jaafar Slyman, doing business as FlowPoint AI". Edit `src/content/pages/*` for page copy. Run `npm run generate` or `npm run dev`.
 
 Placeholders (`{{LIKE_THIS}}`) render as a vermilion highlight in dev. `TODO.md` is the owner action list.
 
@@ -102,12 +106,14 @@ In `src/content/site.ts` (`BOOKING`) and mirrored by `OWNER_TIMEZONE` in `wrangl
 | `POST /api/booking/reschedule` | `{ token, slot_start (epoch sec) }` | `{ ok, id, slot_start, manage_url }` | 404, 409 `slot_taken`, 429 |
 | `POST /api/contact` | `{ name, email, agency, message, website, startedAt }` | `{ ok: true }` | 400, 429 |
 | `POST /api/unsubscribe` | `{ email, website, startedAt }` | `{ ok: true }` always for valid email | 400, 429 |
+| `POST /api/workload` | `{ email, answers: { requests, minutes, redo, handler, system }, agency_size, state, rate, consent, lead_token, website, startedAt }` | `{ ok: true, emailed, result: { weeklyHours, monthlyHours, hourlyRate, monthlyCost, requestsPerWeek, minutesEach, baseWeeklyHours, redoWeeklyHours } }` | 400 `validation`/`invalid_request`, 429 `rate_limited` |
+| `POST /unsubscribe/?email=...` | form body `List-Unsubscribe=One-Click` (RFC 8058 one-click, no Origin) | 200, empty body, address added to `suppression` | 400 |
 
 Security details:
 
 - Double booking is prevented by a partial unique index: `CREATE UNIQUE INDEX ... ON bookings(slot_start) WHERE status = 'confirmed'`. The insert handles the constraint error and returns `slot_taken`. Reschedule is a single D1 batch (cancel old + insert new), so either both happen or neither.
 - Manage tokens are random 128/256-bit values. Only their SHA-256 hash is stored. The Worker derives the token deterministically from the booking id and `MANAGE_TOKEN_SECRET` so the hourly reminder can include a working manage link without storing the raw token. Mock API stores a random token hash.
-- Rate limits use a keyed HMAC of the client IP (never the raw IP). 5 bookings per hour, 10 contact messages per hour, 10 unsubscribe attempts per hour. `rate_limits` rows are keyed by action + client hash + hourly window.
+- Rate limits use a keyed HMAC of the client IP (never the raw IP). 5 bookings per hour, 5 Workload Check submissions per hour, 10 contact messages per hour, 10 unsubscribe attempts per hour. `rate_limits` rows are keyed by action + client hash + hourly window.
 - Input is cleaned and validated server-side. Requests must be JSON with a 32 KB cap. Cross-origin POSTs are rejected. Security headers are set on every API response; `_headers` sets CSP and related headers for static assets.
 - Unsubscribe always returns the same success response for a valid address (no address enumeration). Suppressed addresses receive no reminders or marketing mail, but still receive transactional mail for a booking they just made.
 - No secrets or personal data are logged. Email failures are logged as counts/HTTP status only.
@@ -123,6 +129,7 @@ Set Worker var `CRM_WEBHOOK_URL` and secret `CRM_WEBHOOK_SECRET`. The Worker POS
 - `booking.created`: `{ type, id, name, email, agency, agency_size, ams, note, slot_start, slot_end, visitor_tz, sent_at }`
 - `booking.rescheduled`: `{ type, id, previous_id, email, slot_start, sent_at }`
 - `contact.created`: `{ type, id, name, email, agency, message, sent_at }`
+- `workload_check`: `{ type, id, email, answers, agency_size, state, rate, lead_token, consent_text_version, consent_at, weekly_hours, monthly_hours, monthly_cost, suppressed, sent_at }`
 
 Delivery failures are swallowed (a status code is logged) and never block the user's request.
 
@@ -132,7 +139,7 @@ Delivery failures are swallowed (a status code is logged) and never block the us
 npm test
 ```
 
-Covers: DST changes in both owner and visitor timezones, minimum notice, buffer, blackout dates, window, collision, token hashing, ICS format and folding, email templates, input validation, bot checks, rate-limit windows, mock API booking/cancel/reschedule atomicity, reminders, and the dev outbox page. The local mock API test starts a real HTTP server on an ephemeral port in a temporary data folder.
+Covers: DST changes in both owner and visitor timezones, minimum notice, buffer, blackout dates, window, collision, token hashing, ICS format and folding, email templates, input validation, bot checks, rate-limit windows, mock API booking/cancel/reschedule atomicity, reminders, the Workload Check calculation against twelve original-tool samples, consent and lead-token validation, Workload Check emails and headers, the one-click unsubscribe POST, and the dev outbox page. The local mock API test starts a real HTTP server on an ephemeral port in a temporary data folder.
 
 ## Deploy to Cloudflare (step by step)
 
@@ -203,9 +210,10 @@ If any step fails, open the Actions log. The most common causes: missing secret,
 3. Import the `.ics` into a calendar app.
 4. Use "Change or cancel" from the email. Cancel and reschedule. Confirm the emails.
 5. Send a contact message and check both emails.
-6. Test `/unsubscribe`.
-7. Confirm the hourly cron ran (Cloudflare dashboard → Workers → flowpoint-site → Logs / Cron triggers).
-8. Check `https://flowpoint.sbs/.well-known/security.txt`, `/sitemap.xml`, `/robots.txt`, `/design.md`, `/llms.txt`.
+6. Test `/unsubscribe` and the one-click unsubscribe POST (an empty body with `List-Unsubscribe=One-Click` sent to `/unsubscribe/?email=...` returns 200 and adds the address to suppression).
+7. Open `/workload-check/`, finish the eight questions with `?l=test-token-123`, tick consent and send. Check the receipt, the visitor email and the owner notification, and confirm the `workload_checks` row has the consent version, consent time and lead token.
+8. Confirm the hourly cron ran (Cloudflare dashboard → Workers → flowpoint-site → Logs / Cron triggers).
+9. Check `https://flowpoint.sbs/.well-known/security.txt`, `/sitemap.xml`, `/robots.txt`, `/llms.txt`.
 
 ### Custom domain
 
@@ -213,7 +221,6 @@ The Worker serves the site. Add `flowpoint.sbs` as a Custom Domain or route in t
 
 ## Not built here
 
-- The Certificate Workload Check itself. It is hosted separately at `TOOL_URL` and the site only links to it.
 - WebGL / Three.js scene. The 3D skill was reviewed; an optional WebGL layer was skipped because a canvas scene would not add meaning to this editorial brief and would risk the performance budget. The live desk is DOM + GSAP.
 - React and framework-specific GSAP skills. The stack is vanilla TypeScript by requirement.
 
@@ -229,7 +236,7 @@ How it is built:
 - Database: Sites D1 binding `DB`. The Worker applies `worker/schema.ts` on the first API request, so no separate migration step is needed. Secrets `IP_HASH_SALT` and `MANAGE_TOKEN_SECRET` are set in the Sites environments.
 - Site ID: `.sites/site-id.txt` (gitignored).
 
-What works on that deployment: every page, availability, booking, double-booking protection, reschedule, cancel, contact and unsubscribe. What does not: **emails are not sent** (no `RESEND_API_KEY` is set, so the Worker skips Resend and the booking/contact still save), the hourly reminder cron does not run (Sites has no cron trigger), and `/.well-known/security.txt` is absent because Sites excludes hidden asset folders. Manage and email links use the live deployment origin automatically because `SITE_URL` is not set there.
+What works on that deployment: every page, the Certificate Workload Check (the receipt shows on screen and the row is saved in `workload_checks`; the Worker creates the table from `worker/schema.ts` on the first API request), the one-click unsubscribe POST, availability, booking, double-booking protection, reschedule, cancel, contact and unsubscribe. What does not: **emails are not sent** (no `RESEND_API_KEY` is set, so the Worker skips Resend; booking, contact and Workload Check still save, and the Workload Check receipt says it could not email the receipt), the hourly reminder cron does not run (Sites has no cron trigger), and `/.well-known/security.txt` is absent because Sites excludes hidden asset folders. Manage and email links use the live deployment origin automatically because `SITE_URL` is not set there. The last production deploy is dated 2026-12-25 (`flowpoint-redesign-prod-1225`) and includes the conversion redesign and the tool-first Workload Check. An earlier deploy the same day (`flowpoint-prod-workload-0001`) added the Workload Check.
 
 ## Licenses
 

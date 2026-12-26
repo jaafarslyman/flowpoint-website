@@ -4,7 +4,7 @@ export const CONTACT_COPY = {
     description: "Write to FlowPoint. A person reads every message. Replies come from info@flowpoint.sbs, usually within one business day.",
   },
   h1: "Write to us.",
-  sub: "A person reads every message. Replies come from info@flowpoint.sbs, usually within one business day. {{CONFIRM: reply time}}",
+  sub: "A person reads every message. Replies come from info@flowpoint.sbs, usually within one business day.",
   fields: {
     name: "Name",
     email: "Work email",

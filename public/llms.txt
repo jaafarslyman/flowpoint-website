@@ -4,27 +4,26 @@ FlowPoint AI is an AI operations and customer-service service for independent co
 
 Contact: info@flowpoint.sbs
 Website: https://flowpoint.sbs
-Free tool: Certificate Workload Check at https://certifiedworkloadchecker.vercel.app/ (six taps, no login, result by email)
+Free tool: Certificate Workload Check at https://flowpoint.sbs/workload-check/ (eight questions, no login, result on screen and by email)
 
 ## Pages
 
-- / — Home. What FlowPoint does, a live desk sample, the 4:45 p.m. story, a scripted simulator and a workload calculator.
+- / — Home. The headline, a three-lane desk sample, how it works (Reads, Chases, Drafts, Routes), a scripted simulator, three package cards, the sign-off statement, a booking calendar and five FAQ items.
 - /product — How FlowPoint works. What comes in, what it does, what it remembers, what it logs, what it does not do.
 - /packages — Packages and pricing. Certificate Desk ($300 per month plus $1,000 setup), Service Inbox and Agency Operations (scoped on the call), plus FAQ.
 - /trust — The sign-off rule. Six rules that keep a person in charge and coverage a human decision.
-- /workload-check — The free Certificate Workload Check. What it asks and what it does with answers.
+- /workload-check — The free Certificate Workload Check. Nine slips (eight questions and an email slip) on one page. It opens on question 1, works without JavaScript (posts to /api/workload) and shows a receipt with the arithmetic and the result by email.
 - /about — About. Who builds FlowPoint and how it works with early agencies.
 - /book — Book a 30-minute call. Pick a time, add details, confirm.
 - /contact — Contact form. A person reads every message.
 - /faq — Full FAQ.
-- /colophon — Colophon. Type, palette, motion and a copyable design brief.
 - /privacy — Privacy policy.
 - /terms — Terms of service.
 - /unsubscribe — Stop marketing email from FlowPoint.
 
 ## Notes for agents
 
-- Design direction for builders: /design.md
-- Booking, contact and unsubscribe run on a same-origin JSON API under /api/.
+- Booking, contact, unsubscribe and the workload check run on a same-origin JSON API under /api/.
 - No third-party trackers, cookies or CDNs at runtime. Fonts are self-hosted.
+- Workload Check answers stay in the browser until submit. On submit they are stored with the visitor's email and consent.
 - FlowPoint is an operations service. It is not an insurance carrier, agency, broker or adviser, and nothing on this site is insurance, legal or coverage advice.

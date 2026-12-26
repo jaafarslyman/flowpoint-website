@@ -148,7 +148,7 @@ test("booking confirmation email", () => {
   assert.ok(msg.text.includes(`Change or cancel: ${manageUrl}`));
   assert.ok(msg.text.includes(TOOL_URL));
   assert.ok(msg.text.includes("Jaafar"));
-  assert.ok(msg.text.includes("FlowPoint AI, {{POSTAL_ADDRESS}}."));
+  assert.ok(msg.text.includes("FlowPoint AI."));
   assert.equal(msg.attachments?.length, 1);
   assert.equal(msg.attachments?.[0].filename, "flowpoint-call.ics");
   assert.ok(msg.attachments?.[0].content.includes("METHOD:REQUEST"));

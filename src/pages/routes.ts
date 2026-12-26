@@ -8,7 +8,7 @@ import { renderFaq } from "./faq.ts";
 import { renderBook, renderBookConfirmed, renderBookManage } from "./book.ts";
 import { renderContact } from "./contact.ts";
 import { renderPrivacy, renderTerms } from "./legal.ts";
-import { renderColophon, renderKit, renderNotFound, renderUnsubscribe } from "./misc.ts";
+import { renderNotFound, renderUnsubscribe } from "./misc.ts";
 
 export interface RouteDefinition {
   /** URL path, used for canonical, active nav and routing. */
@@ -36,9 +36,7 @@ export const ROUTES: RouteDefinition[] = [
   { path: "/privacy/", file: "privacy/index.html", render: renderPrivacy, indexable: true },
   { path: "/terms/", file: "terms/index.html", render: renderTerms, indexable: true },
   { path: "/unsubscribe/", file: "unsubscribe/index.html", render: renderUnsubscribe, indexable: false },
-  { path: "/colophon/", file: "colophon/index.html", render: renderColophon, indexable: true },
   { path: "/404/", file: "404/index.html", render: renderNotFound, indexable: false, aliases: ["404.html"] },
-  { path: "/_kit/", file: "_kit/index.html", render: renderKit, indexable: false },
 ];
 
 export const INDEXABLE_PATHS = ROUTES.filter((r) => r.indexable).map((r) => r.path);

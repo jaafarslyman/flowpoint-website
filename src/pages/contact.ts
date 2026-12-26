@@ -9,7 +9,6 @@ export function renderContact(): string {
   const body = `
 <section class="page-hero page-hero--compact section--ink">
   <div class="container page-hero-inner">
-    <p class="eyebrow mono">FLOWPOINT AI / CONTACT</p>
     <h1 class="display-2">${esc(c.h1)}</h1>
     <p class="lede page-lede">${esc(c.sub)}</p>
   </div>
@@ -59,12 +58,12 @@ export function renderContact(): string {
       </div>
     </div>
     <aside class="contact-aside">
-      <p class="mono label">Direct</p>
+      <p class="side-label">Direct</p>
       <p class="body-large"><a class="text-link" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
       <p>A person reads every message. Replies come from ${CONTACT_EMAIL}.</p>
       <hr class="hairline">
-      <p class="mono label">Prefer to talk?</p>
-      <p><a class="btn btn--outline" href="/book/">Book a call</a></p>
+      <p class="side-label">Prefer to talk?</p>
+      <p><a class="btn btn--secondary" href="/book/">Book a call</a></p>
     </aside>
   </div>
 </section>`;
@@ -75,7 +74,7 @@ export function renderContact(): string {
     description: c.meta.description,
     body,
     script: "/src/scripts/contact.ts",
-    og: "home",
+    og: "contact",
     bodyClass: "page-contact",
   });
 }

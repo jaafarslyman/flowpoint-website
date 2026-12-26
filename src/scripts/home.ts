@@ -1,4 +1,5 @@
-import { DUR, EASE, ScrollTrigger, SplitText, gsap, prefersReducedMotion, stampLand } from "./motion.ts";
+import { BOOKING } from "../content/site.ts";
+import { DUR, EASE, SplitText, gsap, prefersReducedMotion, stampLand } from "./motion.ts";
 
 const STAMP_HTML =
   '<span class="stamp stamp--size-sm" role="img" aria-label="Approved"><svg viewBox="0 0 260 120" aria-hidden="true" focusable="false"><use href="#stamp-mark"></use></svg></span>';
@@ -25,242 +26,109 @@ function initHeroTitle(): void {
   }
 }
 
-/* ---------- Live desk simulation ---------- */
-interface DeskItem {
+/* ---------- Live desk: three lanes, three persistent cards ---------- */
+interface DeskCard {
   source: string;
   subject: string;
-  lane: 0 | 1 | 2;
-  urgent?: boolean;
-  result: "done" | "person";
-  approved?: boolean;
 }
 
-const DESK_ITEMS: DeskItem[] = [
-  {
-    source: "R. Alvarez, Northgate Mechanical",
-    subject: "Certificate for Harbor Point Builders, need it by five",
-    lane: 0,
-    urgent: true,
-    result: "done",
-    approved: true,
-  },
-  {
-    source: "Harbor Point Builders",
-    subject: "Additional insured wording for the Northgate job",
-    lane: 0,
-    result: "done",
-    approved: false,
-  },
-  {
-    source: "Dana at Kestrel Roofing",
-    subject: "Does our policy cover rented scaffolding on site?",
-    lane: 1,
-    result: "person",
-  },
-  {
-    source: "M. Okafor, Loomis Fabrication",
-    subject: "Need a cert for the new job ASAP",
-    lane: 0,
-    urgent: true,
-    result: "done",
-    approved: true,
-  },
-  {
-    source: "P. Singh, Cedar & Stone",
-    subject: "Is the trailer covered while it is parked overnight?",
-    lane: 1,
-    result: "person",
-  },
-  {
-    source: "L. Grant, Alder Interiors",
-    subject: "Billing question on the renewal invoice",
-    lane: 2,
-    result: "person",
-  },
-];
-
-const STATIC_FEED: { lane: number; source: string; subject: string; cls: string }[] = [
-  { lane: 0, source: "R. Alvarez, Northgate Mechanical", subject: "Certificate for Harbor Point Builders", cls: "feed-item--urgent" },
-  { lane: 1, source: "Harbor Point Builders", subject: "Additional insured wording", cls: "" },
-  { lane: 2, source: "Dana at Kestrel Roofing", subject: "Scaffolding coverage question", cls: "feed-item--person" },
-  { lane: 3, source: "Approved by a person", subject: "Certificate sent by your agency", cls: "feed-item--done" },
+const DESK_CARDS: DeskCard[] = [
+  { source: "Northgate Mechanical", subject: "Certificate needed by five" },
+  { source: "Kestrel Roofing", subject: "Scaffolding coverage question" },
+  { source: "Cedar & Stone", subject: "Certificate for a new job" },
 ];
 
 function initLiveDesk(): void {
   const desk = document.querySelector<HTMLElement>("[data-desk]");
   if (!desk) return;
   const lanes = Array.from(desk.querySelectorAll<HTMLElement>("[data-lane-items]"));
-  if (lanes.length < 4) return;
-  const pauseBtn = desk.querySelector<HTMLButtonElement>("[data-desk-pause]");
-  const announce = desk.querySelector<HTMLElement>("[data-desk-announce]");
-  if (lanes.length === 0) return;
+  if (lanes.length < 3) return;
+  lanes.forEach((lane) => (lane.textContent = ""));
 
-  if (prefersReducedMotion()) {
-    if (pauseBtn) pauseBtn.hidden = true;
-    for (const item of STATIC_FEED) {
-      const node = document.createElement("div");
-      node.className = `feed-item ${item.cls}`;
-      const strong = document.createElement("strong");
-      strong.textContent = item.source;
-      const span = document.createElement("span");
-      span.textContent = item.subject;
-      node.append(strong, span);
-      lanes[item.lane].append(node);
-    }
-    return;
-  }
-
-  const makeItem = (item: DeskItem, done = false): HTMLElement => {
+  const nodes = DESK_CARDS.map(() => {
     const node = document.createElement("div");
     node.className = "feed-item";
-    if (done) node.classList.add("feed-item--done");
-    else if (item.urgent) node.classList.add("feed-item--urgent");
-    else if (item.result === "person") node.classList.add("feed-item--person");
-    const strong = document.createElement("strong");
-    strong.textContent = done ? (item.approved ? "Approved by a person" : "Done") : item.source;
-    const span = document.createElement("span");
-    span.textContent = done ? `${item.subject.slice(0, 34)}${item.subject.length > 34 ? "..." : ""} — sent by your agency` : item.subject;
-    node.append(strong, span);
     return node;
-  };
+  });
 
-  const trimLane = (index: number): void => {
-    while (lanes[index].children.length > 3) {
-      lanes[index].firstElementChild?.remove();
-    }
-  };
-
-  const arrive = (item: DeskItem): void => {
-    const node = makeItem(item);
-    lanes[item.lane].append(node);
-    trimLane(item.lane);
-    gsap.fromTo(node, { x: -18, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: DUR[3], ease: EASE.out });
-  };
-
-  const resolve = (item: DeskItem): void => {
-    if (item.result !== "done") return;
-    const done = makeItem(item, true);
-    lanes[3].append(done);
-    trimLane(3);
-    gsap.fromTo(done, { y: -8, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: DUR[3], ease: EASE.out });
-    const original = lanes[item.lane].children[0];
-    if (original) {
-      gsap.to(original, {
-        autoAlpha: 0,
-        duration: DUR[2],
-        onComplete: () => original.remove(),
-      });
-    }
-    if (announce) {
-      announce.textContent = item.approved
-        ? "Sample feed: one certificate request approved by a person and sent."
-        : "Sample feed: one item resolved.";
-    }
-  };
-
-  const tl = gsap.timeline({ repeat: -1, paused: false });
-  for (const item of DESK_ITEMS) {
-    tl.call(() => arrive(item));
-    tl.to({}, { duration: 1.15 });
-    if (item.result === "done") {
-      tl.call(() => resolve(item));
-      tl.to({}, { duration: 1.05 });
+  const paint = (node: HTMLElement, card: DeskCard, lane: number): void => {
+    node.className = "feed-item";
+    if (lane === 0) node.classList.add("feed-item--urgent");
+    if (lane === 1) node.classList.add("feed-item--person");
+    if (lane === 2) node.classList.add("feed-item--done");
+    node.textContent = "";
+    const strong = document.createElement("strong");
+    const span = document.createElement("span");
+    if (lane === 2) {
+      strong.textContent = "Approved by a person";
+      span.textContent = card.subject;
+    } else if (lane === 1) {
+      strong.textContent = card.source;
+      span.textContent = "Coverage question routed to a person";
     } else {
-      tl.to({}, { duration: 0.7 });
+      strong.textContent = card.source;
+      span.textContent = card.subject;
     }
-  }
+    node.append(strong, span);
+  };
 
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", () => {
-      const isPaused = tl.paused();
-      if (isPaused) {
-        tl.play();
-        pauseBtn.textContent = "Pause";
-        pauseBtn.setAttribute("aria-pressed", "false");
-        if (announce) announce.textContent = "Sample feed resumed.";
-      } else {
-        tl.pause();
-        pauseBtn.textContent = "Resume";
-        pauseBtn.setAttribute("aria-pressed", "true");
-        if (announce) announce.textContent = "Sample feed paused.";
-      }
+  // Rest state: exactly one card per lane (New, Needs a person, Done).
+  const laneOf = [0, 1, 2];
+  nodes.forEach((node, i) => {
+    paint(node, DESK_CARDS[i], laneOf[i]);
+    lanes[laneOf[i]].append(node);
+  });
+  if (prefersReducedMotion()) return;
+
+  // Each card moves between lanes as the SAME element. No duplicates, no ghost card.
+  const nextLane = (lane: number): number => (lane === 0 ? 2 : lane === 2 ? 1 : 0);
+  const tl = gsap.timeline({ repeat: -1, repeatDelay: 1.2 });
+  DESK_CARDS.forEach(() => {
+    tl.call(() => {
+      const state = Flip.getState(nodes);
+      nodes.forEach((node, i) => {
+        const to = nextLane(laneOf[i]);
+        lanes[to].append(node);
+        paint(node, DESK_CARDS[i], to);
+        laneOf[i] = to;
+      });
+      Flip.from(state, { duration: 0.9, ease: "power2.inOut", absolute: true, scale: true, clearProps: "transform" });
     });
-  }
+    tl.to({}, { duration: 2.4 });
+  });
 }
 
-/* ---------- Pinned 4:45 p.m. story ---------- */
-function initStory(): void {
-  const story = document.querySelector<HTMLElement>(".story");
-  const wrap = story?.querySelector<HTMLElement>(".story-wrap");
-  const beats = story ? Array.from(story.querySelectorAll<HTMLElement>(".beat")) : [];
-  const bar = story?.querySelector<HTMLElement>("[data-story-bar]");
-  const stampBox = story?.querySelector<HTMLElement>("[data-story-stamp]");
-  const stampEl = stampBox?.querySelector<HTMLElement>(".stamp");
-  if (!story || !wrap || beats.length === 0 || !bar || !stampBox || !stampEl) return;
-
+/* ---------- How it works: pinned scroll story on desktop, stacked on mobile ---------- */
+function initHowStory(): void {
+  const section = document.querySelector<HTMLElement>("[data-how-story]");
+  const pin = section?.querySelector<HTMLElement>("[data-how-pin]");
+  const steps = section ? Array.from(section.querySelectorAll<HTMLElement>("[data-how-step]")) : [];
+  if (!section || !pin || steps.length < 2) return;
   const mm = gsap.matchMedia();
-  mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
-    story.classList.add("is-enhanced");
-    stampBox.classList.remove("is-landed");
-    gsap.set(beats.slice(1), { autoAlpha: 0, y: 26 });
-    gsap.set(stampEl, { autoAlpha: 0 });
-    gsap.set(bar, { scaleX: 0, transformOrigin: "0 50%" });
-
+  mm.add("(min-width: 901px) and (prefers-reduced-motion: no-preference)", () => {
+    section.classList.add("is-story");
+    steps.forEach((step, i) => gsap.set(step, { autoAlpha: i === 0 ? 1 : 0, y: i === 0 ? 0 : 16 }));
     const tl = gsap.timeline({
-      defaults: { ease: EASE.inOut },
       scrollTrigger: {
-        trigger: wrap,
+        trigger: section,
         start: "top top",
-        end: "+=420%",
-        scrub: 0.6,
-        pin: true,
+        end: () => "+=" + window.innerHeight * (steps.length - 1),
+        pin: pin,
+        scrub: 0.4,
         anticipatePin: 1,
         invalidateOnRefresh: true,
       },
     });
-
-    const hold = 1.15;
-    const trans = 0.45;
-    let t = 0;
-    beats.forEach((beat, i) => {
-      if (i === 0) {
-        tl.set(beat, { autoAlpha: 1, y: 0 }, 0);
-      } else {
-        tl.to(beats[i - 1], { autoAlpha: 0, y: -22, duration: trans }, t);
-        tl.to(beat, { autoAlpha: 1, y: 0, duration: trans }, t + 0.15);
-      }
-      t += hold;
+    steps.forEach((step, i) => {
+      if (i === 0) return;
+      tl.to(steps[i - 1], { autoAlpha: 0, y: -16, duration: 0.4 }, i - 1)
+        .fromTo(step, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.4 }, i - 1 + 0.15);
     });
-    tl.to(bar, { scaleX: 1, duration: t, ease: "none" }, 0);
-    tl.fromTo(
-      stampEl,
-      { autoAlpha: 0, scale: 2, rotate: -16 },
-      {
-        autoAlpha: 1,
-        scale: 1,
-        rotate: -6,
-        duration: 0.55,
-        ease: "back.out(1.7)",
-        onStart: () => {
-          stampEl.classList.add("is-landing");
-        },
-        onComplete: () => {
-          stampEl.classList.remove("is-landing");
-          stampBox.classList.add("is-landed");
-        },
-      },
-      t - hold + 0.35,
-    );
-
     return () => {
-      story.classList.remove("is-enhanced");
-      stampBox.classList.remove("is-landed");
+      section.classList.remove("is-story");
+      gsap.set(steps, { clearProps: "all" });
     };
   });
-
-  if (document.fonts?.ready) {
-    document.fonts.ready.then(() => ScrollTrigger.refresh()).catch(() => undefined);
-  }
 }
 
 /* ---------- "Try the desk" simulator ---------- */
@@ -424,45 +292,154 @@ function initSimulator(): void {
   select(0);
 }
 
-/* ---------- Mini workload calculator ---------- */
-function initCalculator(): void {
-  const root = document.querySelector<HTMLElement>("[data-calc]");
+
+/* ---------- Home booking embed: slots load lazily when the calendar scrolls into view ---------- */
+function initHomeCalendar(): void {
+  const root = document.querySelector<HTMLElement>("[data-home-calendar]");
   if (!root) return;
-  const requestsEl = root.querySelector<HTMLInputElement>("[data-calc-requests]");
-  const minutesEl = root.querySelector<HTMLInputElement>("[data-calc-minutes]");
-  const rateEl = root.querySelector<HTMLInputElement>("[data-calc-rate]");
-  const hoursEl = root.querySelector<HTMLElement>("[data-calc-hours]");
-  const costEl = root.querySelector<HTMLElement>("[data-calc-cost]");
-  if (!requestsEl || !minutesEl || !rateEl || !hoursEl || !costEl) return;
+  const slotArea = root.querySelector<HTMLElement>("[data-slot-area]");
+  const weekStrip = root.querySelector<HTMLElement>("[data-week-strip]");
+  const weekLabel = root.querySelector<HTMLElement>("[data-week-label]");
+  const fallback = document.querySelector<HTMLElement>("[data-booking-fallback]");
+  if (!slotArea || !weekStrip || !weekLabel) return;
 
-  const clamp = (value: number, min: number, max: number): number =>
-    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
-
-  const update = (): void => {
-    const requests = clamp(Number(requestsEl.value), 0, 5000);
-    const minutes = clamp(Number(minutesEl.value), 0, 600);
-    const rate = clamp(Number(rateEl.value), 0, 1000);
-    const hours = (requests * minutes) / 60;
-    const cost = hours * rate * 4.33;
-    hoursEl.textContent = `${hours.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 0 })} h`;
-    costEl.textContent = cost.toLocaleString("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 2,
-    });
+  // The hand-booking note stays hidden unless loading fails or takes over 8 seconds.
+  let slowTimer = 0;
+  const revealFallback = (): void => {
+    window.clearTimeout(slowTimer);
+    if (fallback) fallback.hidden = false;
+  };
+  const settleFallback = (): void => {
+    window.clearTimeout(slowTimer);
+    if (fallback) fallback.hidden = true;
   };
 
-  [requestsEl, minutesEl, rateEl].forEach((input) => input.addEventListener("input", update));
-  update();
+  let loaded = false;
+  let slots: number[] = [];
+  let visitorTz = "UTC";
+  try {
+    visitorTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+  } catch {
+    /* keep UTC */
+  }
+
+  const fmt = (sec: number, opts: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat("en-US", { ...opts, timeZone: visitorTz }).format(new Date(sec * 1000));
+
+  const renderSlots = (dayKey: string): void => {
+    const list = slots.filter((s) => new Intl.DateTimeFormat("en-CA", { timeZone: visitorTz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(s * 1000)) === dayKey);
+    slotArea.textContent = "";
+    if (list.length === 0) {
+      const p = document.createElement("p");
+      p.className = "loading-line";
+      p.textContent = "No open times on this day. Try the next week.";
+      slotArea.append(p);
+      return;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "slot-list";
+    for (const startSec of list) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot-btn";
+      btn.textContent = fmt(startSec, { hour: "numeric", minute: "2-digit" });
+      wrap.append(btn);
+    }
+    slotArea.append(wrap);
+  };
+
+  const load = async (): Promise<void> => {
+    if (loaded) return;
+    loaded = true;
+    slowTimer = window.setTimeout(revealFallback, 8000);
+    try {
+      const now = new Date();
+      const dayKey = (d: Date): string =>
+        new Intl.DateTimeFormat("en-CA", { timeZone: BOOKING.ownerTimezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+      const from = dayKey(now);
+      const toD = new Date(now.getTime() + (BOOKING.windowDays - 1) * 86400000);
+      const to = dayKey(toD);
+      const res = await fetch(`/api/availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { slots?: string[] };
+      slots = (data.slots ?? [])
+        .map((iso) => Math.floor(Date.parse(iso) / 1000))
+        .filter((n) => Number.isFinite(n))
+        .sort((a, b) => a - b);
+      settleFallback();
+      if (slots.length === 0) {
+        weekLabel.textContent = "Calendar";
+        const p = document.createElement("p");
+        p.className = "loading-line";
+        p.textContent = "No open times in this window. Write to info@flowpoint.sbs.";
+        slotArea.textContent = "";
+        slotArea.append(p);
+        return;
+      }
+      // Show the first five open days, grouped.
+      weekLabel.textContent = `Times in ${visitorTz}`;
+      const days = new Map<string, number[]>();
+      for (const s of slots) {
+        const key = new Intl.DateTimeFormat("en-CA", { timeZone: visitorTz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(s * 1000));
+        const list = days.get(key) ?? [];
+        list.push(s);
+        days.set(key, list);
+      }
+      const entries = Array.from(days.entries()).slice(0, 5);
+      let firstKey = entries[0][0];
+      for (const [key, list] of entries) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-chip";
+        btn.setAttribute("aria-pressed", String(key === firstKey));
+        const strong = document.createElement("strong");
+        strong.textContent = fmt(Number(new Date(`${key}T12:00:00Z`).getTime() / 1000), { month: "short", day: "numeric" });
+        const count = document.createElement("span");
+        count.className = "day-count";
+        count.textContent = `${list.length} open`;
+        btn.append(strong, count);
+        btn.addEventListener("click", () => {
+          firstKey = key;
+          root.querySelectorAll<HTMLButtonElement>(".day-chip").forEach((chip) => chip.setAttribute("aria-pressed", "false"));
+          btn.setAttribute("aria-pressed", "true");
+          renderSlots(key);
+        });
+        weekStrip.append(btn);
+      }
+      renderSlots(firstKey);
+    } catch {
+      revealFallback();
+      weekLabel.textContent = "Calendar";
+      const p = document.createElement("p");
+      p.className = "loading-line";
+      p.textContent = "We couldn't reach the calendar. Write to info@flowpoint.sbs.";
+      slotArea.textContent = "";
+      slotArea.append(p);
+    }
+  };
+
+  // Lazy-load: only fetch when the calendar is near the viewport.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        observer.disconnect();
+        void load();
+      }
+    },
+    { rootMargin: "300px" },
+  );
+  observer.observe(root);
 }
 
 function start(): void {
   initHeroTitle();
+  initHowStory();
   initLiveDesk();
-  initStory();
   initSimulator();
-  initCalculator();
+  initHomeCalendar();
 }
 
 if (document.readyState === "loading") {

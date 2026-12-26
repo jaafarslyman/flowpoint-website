@@ -1,4 +1,5 @@
-/* FlowPoint AI — "The Desk" design tokens. Ink and vellum. */
+/* FlowPoint AI — design tokens. Premium product company direction (2026-12):
+   ink and paper, calm depth, tactile cards, one primary action per screen. */
 @font-face {
   font-family: "Instrument Serif";
   src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
@@ -37,38 +38,66 @@
   --signal: #ff4b1f;
   --verdigris: #2f6f62;
 
-  /* Derived neutral steps, oklch */
-  --ink-90: oklch(0.22 0.006 264);
-  --ink-75: oklch(0.32 0.008 260);
-  --ink-60: oklch(0.44 0.008 260);
-  --ink-45: oklch(0.56 0.008 85);
-  --line: oklch(0.87 0.011 90);
-  --line-ink: oklch(0.3 0.006 260);
-  --bone-dim: oklch(0.82 0.014 88);
-  --paper-dim: oklch(0.93 0.012 90);
+  /* Derived neutral steps */
+  --ink-75: #3c3e44;
+  --ink-60: #5a5c63;
+  --ink-45: #8b8d93;
+  --line: #e3ddd0;
+  --line-ink: #2c2e33;
+  --bone-dim: #b9b4a6;
   --verdigris-light: #8fc3b6;
   --error: #b4230a;
   --error-bg: #fbede8;
 
-  /* Type */
+  /* Type scale: 18px body, 1.25 ratio */
   --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --step--1: clamp(0.82rem, 0.8rem + 0.1vw, 0.88rem);
-  --step-0: clamp(1rem, 0.96rem + 0.18vw, 1.08rem);
-  --step-1: clamp(1.15rem, 1.05rem + 0.45vw, 1.35rem);
-  --step-2: clamp(1.45rem, 1.25rem + 0.9vw, 1.9rem);
-  --step-3: clamp(2rem, 1.5rem + 2vw, 3.1rem);
-  --step-4: clamp(2.6rem, 1.7rem + 3.6vw, 4.8rem);
-  --step-5: clamp(3.2rem, 1.6rem + 6.4vw, 7.5rem);
+  --text-xs: 0.875rem; /* 14px, smallest allowed */
+  --text-sm: 0.9375rem; /* 15px */
+  --text-base: 1.125rem; /* 18px body */
+  --text-md: 1.125rem; /* 18px */
+  --text-lg: clamp(1.25rem, 1.15rem + 0.4vw, 1.40625rem); /* 20-22.5px */
+  --mono-sm: 0.8125rem; /* 13px, mono floor: numbers, times, short labels */
+  --mono-base: 0.875rem; /* 14px */
+
+  --h1: clamp(2.5rem, 1.9rem + 2.6vw, 3.75rem); /* 40-60px */
+  --h2: clamp(2rem, 1.5rem + 1.8vw, 2.75rem); /* 32-44px */
+  --h3: clamp(1.45rem, 1.3rem + 0.6vw, 1.75rem); /* 23-28px */
+  --display-2: clamp(2.15rem, 1.75rem + 2vw, 3.25rem); /* 34-52px */
+
+  /* 8px spacing scale */
+  --space-1: 0.5rem; /* 8 */
+  --space-2: 1rem; /* 16 */
+  --space-3: 1.5rem; /* 24 */
+  --space-4: 2rem; /* 32 */
+  --space-5: 2.5rem; /* 40 */
+  --space-6: 3rem; /* 48 */
+  --space-8: 4rem; /* 64 */
+  --space-10: 5rem; /* 80 */
+  --space-12: 6rem; /* 96 */
+  --space-16: 8rem; /* 128 */
 
   /* Space and layout */
-  --gutter: clamp(1.15rem, 4vw, 3.5rem);
-  --max: 1360px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --max: 1120px;
   --header-h: 72px;
-  --section-pad: clamp(4.25rem, 8.5vw, 8rem);
-  --radius: 0px;
+  /* Section padding: 64px mobile, 96px desktop */
+  --section-pad: 4rem;
+  --measure: 62ch;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --tap: 48px;
+
+  /* Soft layered depth */
+  --shadow-sm: 0 1px 2px rgba(10, 11, 13, 0.05), 0 2px 8px rgba(10, 11, 13, 0.05);
+  --shadow-md: 0 2px 4px rgba(10, 11, 13, 0.04), 0 8px 24px rgba(10, 11, 13, 0.07),
+    0 20px 48px rgba(10, 11, 13, 0.06);
+  --shadow-ink: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.32);
+
+  /* Subtle paper grain for bone sections (tiny inline SVG, about 400 bytes) */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* Motion tokens (mirrored in src/scripts/motion.ts) */
   --dur-1: 120ms;
@@ -81,6 +110,12 @@
   /* Focus ring token, overridden on ink */
   --focus: var(--ink);
   color-scheme: light;
+}
+
+@media (min-width: 901px) {
+  :root {
+    --section-pad: 6rem;
+  }
 }
 
 @media (max-width: 900px) {

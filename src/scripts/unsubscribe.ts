@@ -17,6 +17,16 @@ function start(): void {
   const button = form.querySelector<HTMLButtonElement>("button[type='submit']");
   let submitting = false;
 
+  // Prefill the address from ?email= when the link comes from an email.
+  if (emailInput) {
+    try {
+      const prefill = (new URL(window.location.href).searchParams.get("email") ?? "").trim();
+      if (prefill.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(prefill)) emailInput.value = prefill;
+    } catch {
+      /* no prefill */
+    }
+  }
+
   const showError = (text: string, field = false): void => {
     if (fieldError) {
       fieldError.textContent = field ? text : "";

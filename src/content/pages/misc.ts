@@ -27,25 +27,3 @@ export const NOT_FOUND_COPY = {
   ],
 } as const;
 
-export const COLOPHON_COPY = {
-  meta: {
-    title: "Colophon: FlowPoint AI",
-    description: "How this site is set. Type, palette, motion and the design brief you can copy and use for your own work.",
-  },
-  h1: "Colophon.",
-  body: "Set in Instrument Serif, Instrument Sans and JetBrains Mono. Built by hand with TypeScript, CSS and GSAP. No trackers, no cookies, no stock photos. Hosted on Cloudflare.",
-  briefHeading: "Take the direction. Not the words.",
-  briefBody:
-    "This site's design is documented so that you, or your agent, can borrow the approach. Copy the words and you're copying us. Copy the direction and you're doing your own work.",
-  copyButton: "Copy the design brief",
-  copied: "Copied.",
-  copyError: "Could not copy. Open design.md and copy it by hand.",
-  links: [
-    { label: "Open design.md", href: "/design.md" },
-    { label: "Open llms.txt", href: "/llms.txt" },
-  ],
-  paletteHeading: "Palette",
-  typeHeading: "Three voices",
-  motionHeading: "Easing curves",
-  stampHeading: "The stamp",
-} as const;

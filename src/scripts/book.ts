@@ -40,9 +40,9 @@ function setStorageTz(tz: string): void {
 function browserTz(): string {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return tz && isValidTimeZone(tz) ? tz : "UTC";
+    return tz && isValidTimeZone(tz) ? tz : "America/New_York";
   } catch {
-    return "UTC";
+    return "America/New_York";
   }
 }
 
@@ -88,6 +88,7 @@ function start(): void {
   const weekPrev = root.querySelector<HTMLButtonElement>("[data-week-prev]");
   const weekNext = root.querySelector<HTMLButtonElement>("[data-week-next]");
   const emptyNote = root.querySelector<HTMLElement>("[data-booking-empty]");
+  const bookingFallback = root.querySelector<HTMLElement>("[data-booking-fallback]");
   const tzLabel = root.querySelector<HTMLElement>("[data-tz-label]");
   const tzChange = root.querySelector<HTMLButtonElement>("[data-tz-change]");
   const tzWrap = root.querySelector<HTMLElement>("[data-tz-wrap]");
@@ -443,7 +444,17 @@ function start(): void {
     }
   };
 
+  // The hand-booking note appears only if loading fails or takes over 8 seconds.
+  let slowFallbackTimer = 0;
+  const revealBookingFallback = (): void => {
+    window.clearTimeout(slowFallbackTimer);
+    if (bookingFallback) bookingFallback.hidden = false;
+  };
+
   const loadAvailability = async (): Promise<void> => {
+    if (bookingFallback) bookingFallback.hidden = true;
+    window.clearTimeout(slowFallbackTimer);
+    slowFallbackTimer = window.setTimeout(revealBookingFallback, 8000);
     slotArea.textContent = "";
     renderSlotAreaMessage(c.states.loading);
     weekStrip.textContent = "";
@@ -466,7 +477,10 @@ function start(): void {
       recomputeDays();
       selectedDay = null;
       renderWeek();
+      window.clearTimeout(slowFallbackTimer);
+      if (bookingFallback) bookingFallback.hidden = true;
     } catch {
+      revealBookingFallback();
       weekLabel.textContent = "Calendar";
       renderSlotAreaMessage(c.states.network);
       emptyNote.hidden = true;

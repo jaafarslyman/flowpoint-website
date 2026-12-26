@@ -1,5 +1,5 @@
 import { CONTACT_EMAIL, FONT_NAMES, SITE_URL } from "../content/site.ts";
-import { commandPalette, footer, header, stampDefs } from "./ui.ts";
+import { commandPalette, footer, header, mobileCtaBar, stampDefs } from "./ui.ts";
 
 export interface PageOptions {
   path: string;
@@ -9,7 +9,7 @@ export interface PageOptions {
   /** Page-specific entry script, e.g. "/src/scripts/book.ts". */
   script?: string;
   noindex?: boolean;
-  og?: "home" | "product" | "packages" | "trust" | "book" | "workload-check";
+  og?: "home" | "product" | "packages" | "trust" | "book" | "workload-check" | "about" | "contact";
   bodyClass?: string;
   jsonLd?: Record<string, unknown>[];
 }
@@ -58,7 +58,7 @@ export function canonicalUrl(path: string): string {
 
 export function layout(options: PageOptions): string {
   const canonical = canonicalUrl(options.path);
-  const ogImage = `${SITE_URL}/og/${options.og ?? "home"}.svg`;
+  const ogImage = `${SITE_URL}/og/${options.og ?? "home"}.png`;
   const ld = options.jsonLd && options.jsonLd.length > 0 ? options.jsonLd : [organizationLd()];
   const ldScripts = ld
     .map((item) => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g, "\\u003c")}</script>`)
@@ -87,7 +87,9 @@ ${options.noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta 
 <meta name="twitter:description" content="${escapeAttr(options.description)}">
 <meta name="twitter:image" content="${escapeAttr(ogImage)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.svg">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,13 +103,14 @@ ${ldScripts}
 ${meta}
 </head>
 <body class="${escapeAttr(options.bodyClass ?? "")}" data-page="${escapeAttr(options.path)}">
-${stampDefs()}
 ${header(options.path)}
 <main id="main" tabindex="-1">
 ${options.body}
 </main>
 ${footer()}
 ${commandPalette()}
+${options.path === "/book/" || options.path === "/workload-check/" ? "" : mobileCtaBar()}
+${stampDefs()}
 <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
 <script type="module" src="/src/scripts/main.ts"></script>
 ${pageScript}

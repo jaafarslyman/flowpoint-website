@@ -20,7 +20,6 @@ function renderDocument(doc: LegalDocument): string {
   return `
 <section class="page-hero page-hero--compact section--ink">
   <div class="container page-hero-inner">
-    <p class="eyebrow mono">FLOWPOINT AI / LEGAL</p>
     <h1 class="display-2">${esc(doc.title)}</h1>
     <p class="lede page-lede">Last updated: ${esc(LEGAL_UPDATED_DATE)}</p>
   </div>
@@ -28,7 +27,7 @@ function renderDocument(doc: LegalDocument): string {
 <section class="section section--paper legal-section-wrap">
   <div class="container legal-layout">
     <nav class="legal-toc" aria-label="Contents">
-      <p class="mono label">Contents</p>
+      <p class="side-label">Contents</p>
       <ol>${toc}</ol>
     </nav>
     <div class="legal-body prose">${sections}</div>

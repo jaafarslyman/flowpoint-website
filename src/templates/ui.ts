@@ -1,12 +1,9 @@
 import {
   CONTACT_EMAIL,
-  DESK_HOURS,
   DISCLAIMER,
   FOOTER_COLUMNS,
   LEGAL_ENTITY,
   NAV_ITEMS,
-  POSTAL_ADDRESS,
-  BOOKING,
 } from "../content/site.ts";
 
 export function esc(value: unknown): string {
@@ -18,14 +15,22 @@ export function esc(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Inline SVG brand mark: a point travelling along a flow line that ends in a tick. */
+/** Official FlowPoint mark: rounded hexagon, dot and two signal arcs. Traced from the
+ * master raster at public/logo-source.png; geometry lives in public/logo.svg.
+ * currentColor keeps it legible on paper and on ink without changing the shape. */
+export function logoMark(extraClass = ""): string {
+  return `<svg class="logo-mark ${extraClass}" viewBox="0 0 500 483" width="28" height="27" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M225.3 108.9 Q249 94 272.7 108.9 L355.3 161.1 Q379 176 379 204 L379 273 Q379 301 355.3 315.9 L272.7 368.1 Q249 383 225.3 368.1 L142.7 315.9 Q119 301 119 273 L119 204 Q119 176 142.7 161.1 Z"/><path d="M286.5 265.6 A73.8 73.8 0 0 0 220.7 198.6"/><path d="M326.4 262.1 A113.8 113.8 0 0 0 224.9 158.8"/></g><circle cx="213" cy="272" r="45" fill="currentColor"/></svg>`;
+}
+
+/** Inline SVG brand flourish: a point travelling along a flow line that ends in a tick. */
 export function brandFlow(extraClass = ""): string {
   return `<svg class="brand-flow ${extraClass}" viewBox="0 0 36 18" width="36" height="18" aria-hidden="true" focusable="false"><path class="brand-line" d="M1 9 C 8 9, 10 3, 17 3 S 25 14, 31 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle class="brand-point" cx="12" cy="5.2" r="2" fill="currentColor"/><path class="brand-tick" d="M27.5 10.5 L 31.5 13 L 27 15.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
-/** One shared inline symbol definition per page. */
+/** One shared inline symbol definition per page. Decorative: hidden from assistive tech and
+ * rendered at zero size at the end of the document, so no stamp text sits above the header. */
 export function stampDefs(): string {
-  return `<svg class="stamp-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  return `<svg class="stamp-defs" width="0" height="0" role="presentation" aria-hidden="true" focusable="false">
   <symbol id="stamp-mark" viewBox="0 0 260 120">
     <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
       <path d="M15 19 L244 15 L248 102 L13 106 Z" stroke-width="4.6" opacity=".92"/>
@@ -43,7 +48,11 @@ export function stamp(modifier = ""): string {
 }
 
 export function wordmark(extraClass = ""): string {
-  return `<span class="wordmark ${extraClass}">FlowPoint${brandFlow()}</span>`;
+  return `<span class="wordmark ${extraClass}">FlowPoint</span>`;
+}
+
+export function brandLockup(): string {
+  return `<span class="brand-lockup">${logoMark()}${wordmark()}</span>`;
 }
 
 function isActive(path: string, href: string): boolean {
@@ -66,28 +75,32 @@ export function header(path: string): string {
 <div class="progress-bar" aria-hidden="true"><span data-progress></span></div>
 <header class="site-header" data-header>
   <div class="header-inner">
-    <a class="brand" href="/" aria-label="FlowPoint AI, home">${wordmark()}</a>
+    <a class="brand" href="/" aria-label="FlowPoint AI, home">${brandLockup()}</a>
     <nav class="nav" aria-label="Primary">
       <ul class="nav-links">${links}</ul>
     </nav>
     <div class="header-actions">
-      <a class="header-link" href="/workload-check/">Measure your workload</a>
-      <a class="btn btn--primary btn--small magnetic" href="/book/">Book a call</a>
-      <button class="palette-trigger" type="button" data-palette-open aria-label="Open quick navigation">Search <kbd>Ctrl K</kbd></button>
+      <a class="btn btn--secondary btn--small header-cta" href="/book/">Book a call</a>
+      <button class="palette-trigger" type="button" data-palette-open aria-label="Open quick navigation"><svg class="palette-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 13.5 L18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
         <span class="menu-toggle-open">Menu</span><span class="menu-toggle-close" hidden>Close</span>
       </button>
     </div>
   </div>
   <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
+    <div class="mobile-menu-top">
+      <button class="menu-close" type="button" data-menu-close>Close</button>
+    </div>
     <nav aria-label="Mobile">
       <ul class="mobile-links">
         ${mobileLinks}
         <li><a class="mobile-link mobile-link--sub" href="/workload-check/">Measure your workload</a></li>
-        <li><a class="mobile-link mobile-link--sub" href="/book/">Book a call</a></li>
+        <li><button class="mobile-link mobile-link--sub mobile-search" type="button" data-palette-open>Search</button></li>
       </ul>
     </nav>
-    <p class="mobile-menu-foot mono">FLOWPOINT AI / FOR INDEPENDENT COMMERCIAL BROKERAGES</p>
+    <div class="mobile-menu-cta">
+      <a class="btn btn--primary" href="/book/">Book a call</a>
+    </div>
   </div>
 </header>`;
 }
@@ -95,26 +108,20 @@ export function header(path: string): string {
 export function footer(): string {
   const cols = FOOTER_COLUMNS.map(
     (col) => `<div class="footer-col">
-      <h2 class="footer-heading mono">${esc(col.heading)}</h2>
+      <h2 class="footer-heading">${esc(col.heading)}</h2>
       <ul>${col.links.map((l) => `<li><a class="footer-link" href="${l.href}">${esc(l.label)}</a></li>`).join("")}</ul>
     </div>`,
   ).join("");
-  const days = BOOKING.workingDays.join(",");
   return `<footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a class="brand brand--footer" href="/" aria-label="FlowPoint AI, home">${wordmark()}</a>
-      <p class="footer-line">The inbox desk for independent commercial brokerages.</p>
+      <a class="brand brand--footer" href="/" aria-label="FlowPoint AI, home">${brandLockup()}</a>
     </div>
     ${cols}
   </div>
   <div class="container footer-bottom">
-    <p class="footer-legal">FlowPoint AI. ${esc(LEGAL_ENTITY)}. ${esc(POSTAL_ADDRESS)}.</p>
+    <p class="footer-legal">FlowPoint AI. ${esc(LEGAL_ENTITY)}.</p>
     <p class="footer-disclaimer">${esc(DISCLAIMER)}</p>
-    <div class="desk-clock" data-desk-clock data-owner-tz="${esc(BOOKING.ownerTimezone)}" data-open="${esc(BOOKING.openTime)}" data-close="${esc(BOOKING.closeTime)}" data-days="${days}">
-      <p class="clock-local"><span class="mono">Your desk clock</span> <time data-clock-time>--:--</time></p>
-      <p class="clock-status"><span class="status-dot" data-clock-dot aria-hidden="true"></span><span>Desk hours: ${esc(DESK_HOURS)}.</span> <span class="clock-state" data-clock-state>Checking...</span></p>
-    </div>
   </div>
 </footer>`;
 }
@@ -134,6 +141,38 @@ export function commandPalette(): string {
 </div>`;
 }
 
+/** Slim sticky bottom bar for mobile. Shows after the hero scrolls away;
+ * main.ts hides it while a form field or the tool is in view. */
+export function mobileCtaBar(): string {
+  return `<div class="mobile-cta-bar" data-mobile-cta hidden>
+  <a class="btn btn--primary" href="/book/">Book a call</a>
+</div>`;
+}
+
 export function contactEmailLink(label = CONTACT_EMAIL): string {
   return `<a class="text-link" href="mailto:${CONTACT_EMAIL}">${esc(label)}</a>`;
+}
+
+/**
+ * Accessible FAQ accordion: each question is an H3 that wraps a button with aria-expanded and
+ * aria-controls. The panel is a labelled region, hidden while closed. main.ts toggles the state.
+ */
+export function faqAccordion(
+  items: readonly { q: string; a: string }[],
+  options: { idPrefix: string; openFirst?: boolean },
+): string {
+  return items
+    .map((item, i) => {
+      const id = `${options.idPrefix}-${i + 1}`;
+      const open = Boolean(options.openFirst && i === 0);
+      return `<div class="faq-item" id="${id}">
+        <h3 class="faq-h">
+          <button class="faq-q" type="button" id="${id}-button" aria-expanded="${open ? "true" : "false"}" aria-controls="${id}-panel">
+            <span>${esc(item.q)}</span><span class="faq-icon" aria-hidden="true"></span>
+          </button>
+        </h3>
+        <div class="faq-a" id="${id}-panel" role="region" aria-labelledby="${id}-button"${open ? "" : " hidden"}><p>${esc(item.a)}</p></div>
+      </div>`;
+    })
+    .join("");
 }

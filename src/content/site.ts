@@ -4,13 +4,14 @@
 export const SITE_URL = "https://flowpoint.sbs";
 export const CONTACT_EMAIL = "info@flowpoint.sbs";
 export const FROM_ADDRESS = CONTACT_EMAIL;
-export const TOOL_URL = "https://certifiedworkloadchecker.vercel.app/";
+// Internal path of the Certificate Workload Check. The tool is part of this site.
+export const TOOL_URL = "/workload-check/";
 
 // "entry-only" shows only the Certificate Desk price. The other two packages say "Scoped on the call."
 export const PRICING_MODE: "entry-only" | "full" = "entry-only";
 
-export const LEGAL_ENTITY = "Jaafar {{LAST_NAME}}, doing business as FlowPoint AI";
-export const POSTAL_ADDRESS = "{{POSTAL_ADDRESS}}";
+export const LEGAL_ENTITY = "Jaafar Slyman, doing business as FlowPoint AI";
+// No postal address appears on the website. Contact is email only.
 export const LEGAL_UPDATED_DATE = "{{LEGAL_UPDATED_DATE}}";
 
 export const DESK_HOURS = "Mon to Fri, 10:00 to 16:00 (owner time, America/New_York)";
@@ -58,11 +59,12 @@ export const NAV_ITEMS = [
 
 export const FOOTER_COLUMNS = [
   {
-    heading: "Product",
+    heading: "Site",
     links: [
       { label: "Product", href: "/product/" },
       { label: "Packages", href: "/packages/" },
       { label: "Trust", href: "/trust/" },
+      { label: "FAQ", href: "/faq/" },
       { label: "Workload check", href: "/workload-check/" },
     ],
   },
@@ -71,7 +73,6 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: "About", href: "/about/" },
       { label: "Contact", href: "/contact/" },
-      { label: "Colophon", href: "/colophon/" },
     ],
   },
   {
@@ -126,11 +127,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can we cancel?",
-    a: "{{CONFIRM: cancellation terms, for example month to month after setup}}",
+    a: "Cancellation terms are agreed in writing before setup begins. Ask us on the call.",
   },
   {
     q: "What is the free workload check?",
-    a: "A six-tap estimate of the time your certificate requests take, with the arithmetic shown. It is free, needs no login, and the result arrives by email.",
+    a: "An estimate of the time and cost of your certificate requests, with the arithmetic shown. It is free, needs no login, and the result shows on screen and arrives by email.",
   },
   {
     q: "Do you work outside the US or with personal lines?",
@@ -192,13 +193,7 @@ export const PACKAGES = [
 
 // Every placeholder used on the site. Keep in sync with TODO.md.
 export const PLACEHOLDERS: { token: string; todo: string }[] = [
-  { token: "{{LAST_NAME}}", todo: "Replace with the owner's legal last name (operator name until the company is registered)." },
-  { token: "{{POSTAL_ADDRESS}}", todo: "Add the business postal address used in the footer, legal pages and email footer." },
   { token: "{{LEGAL_UPDATED_DATE}}", todo: "Set the last-updated date on the Privacy policy and Terms of service." },
-  { token: "{{FOUNDER_BIO_ONE_SENTENCE}}", todo: "Add one true sentence about Jaafar for the About page." },
-  { token: "{{CONFIRM: cancellation terms, for example month to month after setup}}", todo: "Confirm the cancellation terms and replace the FAQ item." },
-  { token: "{{CONFIRM: add a statement about whether data is used to train models only after verifying the AI provider's current terms}}", todo: "Verify the AI provider's current terms, then add or remove the data-training statement on /trust." },
-  { token: "{{CONFIRM: reply time}}", todo: "Confirm the reply time shown on /contact." },
   { token: "{{CONFIRM: list the AI provider only if it processes visitor data}}", todo: "Confirm whether the AI provider processes visitor data; list it in the privacy policy only if it does." },
   { token: "{{CONFIRM: add the EEA/UK representative and transfer mechanism wording if you intend to market in those regions}}", todo: "Decide whether to market in the EEA/UK; add representative and transfer wording if so." },
   { token: "{{CONFIRM: transfer safeguards}}", todo: "Add the international transfer safeguards used (for example standard contractual clauses)." },
@@ -211,6 +206,6 @@ export const PLACEHOLDERS: { token: string; todo: string }[] = [
 
 export const PLACEHOLDER_TOKENS = PLACEHOLDERS.map((p) => p.token);
 
-export function fullAddress(): string {
-  return `${LEGAL_ENTITY}. ${POSTAL_ADDRESS}.`;
+export function operatorLine(): string {
+  return LEGAL_ENTITY;
 }

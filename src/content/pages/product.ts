@@ -5,17 +5,14 @@ export const PRODUCT_COPY = {
       "FlowPoint sits between your inbox and your people. It reads, chases, drafts and routes. Your people decide. Nothing goes out unsigned.",
   },
   h1: "How FlowPoint works.",
-  intro:
-    "FlowPoint sits between your inbox and your people. It does the reading, the chasing and the first draft. Your people do the deciding.",
+  intro: "It reads, chases, drafts and routes. Your people do the deciding.",
   sections: [
     {
-      number: "01",
       id: "what-comes-in",
       heading: "What comes in",
-      body: "Email, attachments and forwarded chains arrive in a shared inbox you already use. FlowPoint is added to that inbox, not asked to replace it.",
+      body: "Email and attachments arrive in a shared inbox you already use. FlowPoint joins it; it does not replace it.",
     },
     {
-      number: "02",
       id: "what-it-does",
       heading: "What it does",
       items: [
@@ -38,24 +35,33 @@ export const PRODUCT_COPY = {
       ],
     },
     {
-      number: "03",
       id: "what-it-remembers",
       heading: "What it remembers",
       body: "Client memory means notes your team would want next time: preferred contact, standing instructions, recurring certificate holders. Your team can see, edit and delete every note.",
     },
     {
-      number: "04",
       id: "what-it-logs",
       heading: "What it logs",
       body: "Every read, draft, approval and send is recorded with who approved it and when. You can export the log.",
     },
     {
-      number: "05",
       id: "what-it-does-not-do",
       heading: "What it does not do",
       body: "It does not state coverage. It does not bind, quote or change policies. It does not send anything without approval. It does not talk to your clients as a person; messages it sends are marked as sent by your agency after a human approves.",
     },
   ],
+  story: {
+    heading: "4:45 p.m.",
+    sub: "One request, start to finish. Sample scenario. Fictional names.",
+    beats: [
+      "4:45 p.m. A contractor emails: the job site won't admit his crew without a certificate. He needs it by five.",
+      "4:46 p.m. FlowPoint reads it. Holder found. Job found. Missing: the additional insured wording.",
+      "4:47 p.m. It asks the contractor for the clause, in two lines, in your agency's voice.",
+      "4:52 p.m. The clause arrives. FlowPoint matches the policy and drafts the request and the reply. Sources attached.",
+      "4:53 p.m. A person reads it, changes one word, and approves. The stamp lands.",
+    ],
+    closing: "The work moves. The sign-off stays human.",
+  },
   closing: {
     packages: "See the packages",
     book: "Book a call",

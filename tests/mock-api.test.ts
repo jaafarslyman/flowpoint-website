@@ -338,6 +338,167 @@ test("mock API end to end", async (t) => {
       assert.equal(rowB.reminder_sent, 1, "still marked so the cron does not loop");
     });
 
+    await t.test("workload check: consent is required, lead token stored, row inserted and two emails written", async () => {
+      const baseWorkload = (overrides: Record<string, unknown> = {}) => ({
+        email: "Lead@Example.com",
+        answers: { requests: "r1025", minutes: "m1020", redo: "sometimes", handler: "csr", system: "hawksoft" },
+        agency_size: "5 to 10",
+        state: "tx",
+        rate: 30,
+        consent: true,
+        lead_token: "cold-abc_123",
+        website: "",
+        startedAt: NOW - 5000,
+        ...overrides,
+      });
+      const before = outboxFiles().length;
+      const rowsBefore = server.state.workload_checks.length;
+
+      const noConsent = await request("POST", "/api/workload", baseWorkload({ consent: false }), { "x-forwarded-for": "198.51.100.50" });
+      assert.equal(noConsent.status, 400);
+      assert.equal(noConsent.data.error, "validation");
+      assert.equal(noConsent.data.fields.consent, "required");
+      const consentString = await request("POST", "/api/workload", baseWorkload({ consent: "yes" }), { "x-forwarded-for": "198.51.100.50" });
+      assert.equal(consentString.status, 400);
+      assert.ok(consentString.data.fields.consent);
+      const bot = await request("POST", "/api/workload", baseWorkload({ website: "spam" }), { "x-forwarded-for": "198.51.100.50" });
+      assert.equal(bot.status, 400);
+      assert.equal(bot.data.error, "invalid_request");
+      const tooFast = await request("POST", "/api/workload", baseWorkload({ startedAt: NOW - 100 }), { "x-forwarded-for": "198.51.100.50" });
+      assert.equal(tooFast.status, 400);
+      const badEmail = await request("POST", "/api/workload", baseWorkload({ email: "bad" }), { "x-forwarded-for": "198.51.100.50" });
+      assert.equal(badEmail.status, 400);
+      assert.equal(badEmail.data.fields.email, "invalid");
+      assert.equal(server.state.workload_checks.length, rowsBefore, "rejected submissions write no row");
+      assert.equal(outboxFiles().length, before, "rejected submissions write no email");
+
+      const ok = await request("POST", "/api/workload", baseWorkload(), { "x-forwarded-for": "198.51.100.51" });
+      assert.equal(ok.status, 200);
+      assert.equal(ok.data.ok, true);
+      assert.equal(ok.data.emailed, true);
+      assert.deepEqual(ok.data.result, {
+        weeklyHours: 5.47,
+        monthlyHours: 23.68,
+        hourlyRate: 30,
+        monthlyCost: 710,
+        requestsPerWeek: 17.5,
+        minutesEach: 15,
+        baseWeeklyHours: 4.38,
+        redoWeeklyHours: 1.09,
+      });
+      assert.equal(server.state.workload_checks.length, rowsBefore + 1);
+      const row = server.state.workload_checks.at(-1);
+      assert.equal(row.email, "lead@example.com", "email stored lowercased");
+      assert.equal(row.agency_size, "5 to 10");
+      assert.equal(row.state, "TX");
+      assert.equal(row.lead_token, "cold-abc_123");
+      assert.equal(row.consent_text_version, "workload-consent-2026-12-25");
+      assert.equal(row.consent_at, Math.floor(NOW / 1000));
+      assert.equal(row.created_at, Math.floor(NOW / 1000));
+      assert.deepEqual(JSON.parse(row.answers), {
+        requests: "r1025",
+        minutes: "m1020",
+        redo: "sometimes",
+        handler: "csr",
+        system: "hawksoft",
+      });
+      assert.equal(row.base_weekly_hours, 4.38);
+      assert.equal(row.redo_weekly_hours, 1.09);
+      assert.equal(row.weekly_hours, 5.47);
+      assert.equal(row.monthly_hours, 23.68);
+      assert.equal(row.hourly_rate, 30);
+      assert.equal(row.monthly_cost, 710);
+
+      assert.equal(outboxFiles().length, before + 2);
+      const newest = outboxFiles().sort().reverse().slice(0, 2);
+      const mail = newest.map((f) => fs.readFileSync(path.join(server.outboxDir, f), "utf8")).join("\n");
+      assert.ok(mail.includes("Subject: Your Certificate Workload Check"));
+      assert.ok(mail.includes("Subject: New workload check: lead@example.com"));
+      assert.ok(mail.includes("To: lead@example.com"));
+      assert.ok(mail.includes("To: info@flowpoint.sbs"));
+      assert.ok(mail.includes("List-Unsubscribe: <mailto:info@flowpoint.sbs>, <https://flowpoint.sbs/unsubscribe/?email=lead%40example.com>"));
+      assert.ok(mail.includes("List-Unsubscribe-Post: List-Unsubscribe=One-Click"));
+      assert.ok(mail.includes("List-Unsubscribe=One-Click"));
+      assert.ok(mail.includes("This is an estimate. Your number will differ."));
+      assert.ok(mail.includes("Lead token: cold-abc_123"));
+
+      // An invalid lead token is ignored, not stored, and never rejects the submission.
+      const ignored = await request("POST", "/api/workload", baseWorkload({ email: "second@example.com", lead_token: "bad token!" }), {
+        "x-forwarded-for": "198.51.100.52",
+      });
+      assert.equal(ignored.status, 200);
+      assert.equal(server.state.workload_checks.at(-1).lead_token, null);
+    });
+
+    await t.test("workload check: a suppressed address still gets its result once and is flagged", async () => {
+      // suppressed@example.com was added to the suppression list in the reminders test above.
+      assert.ok(server.state.suppression.some((s: any) => s.email === "suppressed@example.com"));
+      const before = outboxFiles().length;
+      const rowsBefore = server.state.workload_checks.length;
+      const res = await request(
+        "POST",
+        "/api/workload",
+        {
+          email: "suppressed@example.com",
+          answers: { requests: "gt50", minutes: "m30", redo: "often", handler: "owner", system: "other" },
+          agency_size: "50 or more",
+          state: "CA",
+          rate: 30,
+          consent: true,
+          lead_token: "",
+          website: "",
+          startedAt: NOW - 5000,
+        },
+        { "x-forwarded-for": "198.51.100.53" },
+      );
+      assert.equal(res.status, 200);
+      assert.equal(res.data.ok, true);
+      assert.equal(res.data.result.monthlyCost, 7794);
+      assert.equal(server.state.workload_checks.length, rowsBefore + 1);
+      assert.equal(outboxFiles().length, before + 2, "result email and owner notification, once");
+      const newest = outboxFiles().sort().reverse().slice(0, 2);
+      const mail = newest.map((f) => fs.readFileSync(path.join(server.outboxDir, f), "utf8")).join("\n");
+      assert.ok(mail.includes("Subject: Your Certificate Workload Check"));
+      assert.ok(mail.includes("Suppressed address: yes"));
+      assert.ok(mail.includes("Lead token: (none)"));
+    });
+
+    await t.test("workload rate limit: 5 per hour per client key, then 429", async () => {
+      const ip = "203.0.113.120";
+      for (let i = 0; i < 5; i += 1) {
+        const res = await request("POST", "/api/workload", {}, { "x-forwarded-for": ip });
+        assert.equal(res.status, 400);
+      }
+      const limited = await request("POST", "/api/workload", {}, { "x-forwarded-for": ip });
+      assert.equal(limited.status, 429);
+      assert.equal(limited.data.error, "rate_limited");
+      const other = await request("POST", "/api/workload", {}, { "x-forwarded-for": "203.0.113.121" });
+      assert.equal(other.status, 400, "a different client key has its own window");
+    });
+
+    await t.test("one-click unsubscribe POST adds the address to suppression", async () => {
+      const res = await fetch(base + "/unsubscribe/?email=OneClick%40Example.com", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "List-Unsubscribe=One-Click",
+      });
+      assert.equal(res.status, 200);
+      assert.equal(await res.text(), "");
+      assert.ok(server.state.suppression.some((s: any) => s.email === "oneclick@example.com"));
+      const badBody = await fetch(base + "/unsubscribe/?email=oneclick%40example.com", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "nope",
+      });
+      assert.equal(badBody.status, 400);
+      const badEmail = await fetch(base + "/unsubscribe/?email=nope", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "List-Unsubscribe=One-Click",
+      });
+      assert.equal(badEmail.status, 400);
+    });
+
     await t.test("dev outbox page lists .eml files and serves their content", async () => {
       const res = await fetch(base + "/__dev/outbox");
       assert.equal(res.status, 200);

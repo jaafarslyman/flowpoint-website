@@ -1,57 +1,111 @@
 import { PRODUCT_COPY } from "../content/pages/product.ts";
 import { layout } from "../templates/layout.ts";
-import { esc } from "../templates/ui.ts";
+import { esc, stamp } from "../templates/ui.ts";
 
 const c = PRODUCT_COPY;
 
+function verbIcon(index: number): string {
+  const shapes = [
+    '<rect x="8" y="6" width="30" height="40" rx="4"/><path d="M15 16h16M15 24h16M15 32h10"/>',
+    '<circle cx="23" cy="23" r="14"/><path d="M23 15v9l6 4"/><path d="M40 12l4-4M44 28h5"/>',
+    '<path d="M10 12h28v22H22l-8 8V34h-4z"/><path d="M17 21h14M17 27h9"/>',
+    '<path d="M8 23h28M30 13l12 10-12 10"/>',
+  ];
+  return `<span class="verb-card-icon" aria-hidden="true"><svg viewBox="0 0 54 48" width="44" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes[index % shapes.length]}</svg></span>`;
+}
+
+function ctaBand(id: string): string {
+  return `<div class="cta-band" role="region" aria-labelledby="${id}-title" data-reveal>
+    <div class="cta-band-copy">
+      <h2 class="h2" id="${id}-title">Bring one mailbox.</h2>
+      <p>We read it together, then say what we would take off your desk.</p>
+    </div>
+    <div class="cta-band-actions">
+      <a class="btn btn--primary" href="/book/">${esc(c.closing.book)}</a>
+      <a class="btn btn--secondary" href="/workload-check/">Measure your workload (free)</a>
+    </div>
+  </div>`;
+}
+
 export function renderProduct(): string {
+  const stripWords = ["Reads", "Chases", "Drafts", "Routes", "Approved"];
+  const strip = `<div class="verb-strip" role="img" aria-label="FlowPoint reads, chases, drafts, routes, then a person approves">
+    <ol class="verb-strip-list">
+      ${stripWords
+        .map(
+          (word, i) =>
+            `<li class="verb-strip-item${i === stripWords.length - 1 ? " verb-strip-item--done" : ""}"><span class="verb-strip-index mono-num">${i + 1}</span><span>${esc(word)}</span></li>`,
+        )
+        .join("")}
+    </ol>
+    <span class="verb-strip-stamp" aria-hidden="true">${stamp("stamp--size-sm stamp--static")}</span>
+  </div>`;
+
   const sections = c.sections
-    .map((section) => {
+    .map((section, sectionIndex) => {
       if ("items" in section && section.items) {
         const items = section.items
           .map(
-            (item) => `<div class="verb-row verb-row--compact">
-            <h3 class="verb-name">${esc(item.name)}</h3>
-            <p class="verb-text">${esc(item.text)}</p>
-          </div>`,
+            (item, i) => `<article class="verb-card" data-reveal>
+            ${verbIcon(i)}
+            <h3 class="verb-card-name">${esc(item.name)}</h3>
+            <p class="verb-card-text">${esc(item.text)}</p>
+          </article>`,
           )
           .join("");
-        return `<section class="prose-section" id="${esc(section.id)}" data-section data-index-label="${esc(section.heading)}" aria-labelledby="${esc(section.id)}-title">
-          <div class="prose-head">
-            <span class="section-num mono">${esc(section.number)}</span>
+        return `<section class="prose-section prose-section--verbs" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title">
+          <div class="prose-head" data-reveal>
             <h2 class="h2" id="${esc(section.id)}-title">${esc(section.heading)}</h2>
           </div>
-          <div class="verbs-list verbs-list--compact">${items}</div>
-        </section>`;
+          <div class="verb-cards">${items}</div>
+        </section>${ctaBand("product-cta-1")}`;
       }
       const body = "body" in section ? section.body : "";
-      return `<section class="prose-section" id="${esc(section.id)}" data-section data-index-label="${esc(section.heading)}" aria-labelledby="${esc(section.id)}-title">
-        <div class="prose-head">
-          <span class="section-num mono">${esc(section.number)}</span>
+      return `<section class="prose-section${sectionIndex === 0 ? " prose-section--first" : ""}" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title">
+        <div class="prose-head" data-reveal>
           <h2 class="h2" id="${esc(section.id)}-title">${esc(section.heading)}</h2>
         </div>
-        <p class="body-large">${esc(body)}</p>
+        <p class="body-large" data-reveal>${esc(body)}</p>
       </section>`;
+    })
+    .join("");
+
+  const beats = c.story.beats
+    .map((beat) => {
+      const cut = beat.indexOf(" p.m.");
+      const time = beat.slice(0, cut + 5);
+      const text = beat.slice(cut + 6);
+      return `<li class="product-beat" data-reveal>
+        <p class="product-beat-time mono-num">${esc(time)}</p>
+        <p class="product-beat-text">${esc(text)}</p>
+      </li>`;
     })
     .join("");
 
   const body = `
 <section class="page-hero section--ink">
   <div class="container page-hero-inner">
-    <p class="eyebrow mono">FLOWPOINT AI / PRODUCT</p>
     <h1 class="display-2">${esc(c.h1)}</h1>
     <p class="lede page-lede">${esc(c.intro)}</p>
+    ${strip}
   </div>
 </section>
 <section class="section section--paper">
   <div class="container product-flow">
     ${sections}
-    <div class="product-closing">
-      <a class="btn btn--ink" href="/packages/">${esc(c.closing.packages)}</a>
-      <a class="btn btn--outline" href="/book/">${esc(c.closing.book)}</a>
-    </div>
   </div>
-</section>`;
+</section>
+<section class="section section--bone" aria-labelledby="product-story-title">
+  <div class="container product-flow">
+    <div class="section-head" data-reveal>
+      <h2 class="h2" id="product-story-title">${esc(c.story.heading)}</h2>
+      <p class="section-sub">${esc(c.story.sub)}</p>
+    </div>
+    <ol class="product-beats">${beats}</ol>
+    <p class="product-story-closing" data-reveal>${esc(c.story.closing)}</p>
+  </div>
+</section>
+${ctaBand("product-cta-2")}`;
 
   return layout({
     path: "/product/",

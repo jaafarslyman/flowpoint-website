@@ -1,6 +1,22 @@
 import { AGENCY_SIZES, AMS_OPTIONS } from "../content/site.ts";
 import type { BookingInput, ContactInput } from "./types.ts";
 import { isValidTimeZone } from "./time.ts";
+import {
+  US_STATE_CODES,
+  WORKLOAD_AGENCY_SIZES,
+  WORKLOAD_HANDLER,
+  WORKLOAD_LEAD_TOKEN_RE,
+  WORKLOAD_MINUTES,
+  WORKLOAD_RATE_DEFAULT,
+  WORKLOAD_RATE_MAX,
+  WORKLOAD_RATE_MIN,
+  WORKLOAD_REDO,
+  WORKLOAD_REQUESTS,
+  WORKLOAD_SYSTEM,
+  isValidOptionKey,
+  type WorkloadAnswers,
+  type WorkloadInput,
+} from "./workload.ts";
 
 export const LIMITS = {
   name: 120,
@@ -140,6 +156,69 @@ export function validateUnsubscribe(
   const email = normalizeEmail(data.email);
   if (!isValidEmail(email)) return { ok: false, errors: { email: "invalid" } };
   return { ok: true, value: { email } };
+}
+
+/** Read the optional ?l= lead token. Anything that does not match the format is ignored. */
+export function normalizeLeadToken(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const token = value.trim();
+  if (!WORKLOAD_LEAD_TOKEN_RE.test(token)) return null;
+  return token;
+}
+
+export function validateWorkload(raw: unknown, nowMs: number): ValidationResult<WorkloadInput> {
+  const data = asRecord(raw);
+  if (isBotSubmission(data, nowMs)) {
+    return { ok: false, bot: true, errors: { form: "invalid_request" } };
+  }
+  const errors: Record<string, string> = {};
+  const email = normalizeEmail(data.email);
+  if (!email) errors.email = "required";
+  else if (!isValidEmail(email)) errors.email = "invalid";
+
+  const rawAnswers = asRecord(data.answers);
+  const answers: WorkloadAnswers = {
+    requests: cleanText(rawAnswers.requests),
+    minutes: cleanText(rawAnswers.minutes),
+    redo: cleanText(rawAnswers.redo),
+    handler: cleanText(rawAnswers.handler),
+    system: cleanText(rawAnswers.system),
+  };
+  if (!isValidOptionKey(WORKLOAD_REQUESTS, answers.requests)) errors.requests = "invalid";
+  if (!isValidOptionKey(WORKLOAD_MINUTES, answers.minutes)) errors.minutes = "invalid";
+  if (!isValidOptionKey(WORKLOAD_REDO, answers.redo)) errors.redo = "invalid";
+  if (!isValidOptionKey(WORKLOAD_HANDLER, answers.handler)) errors.handler = "invalid";
+  if (!isValidOptionKey(WORKLOAD_SYSTEM, answers.system)) errors.system = "invalid";
+
+  const agencySize = cleanText(data.agency_size);
+  if (!(WORKLOAD_AGENCY_SIZES as readonly string[]).includes(agencySize)) errors.agency_size = "invalid";
+
+  const state = cleanText(data.state).toUpperCase();
+  if (!US_STATE_CODES.includes(state)) errors.state = "invalid";
+
+  // The hourly rate defaults to $30 (the original default) and stays inside the original $15-$85 range.
+  const rateValue = data.rate === undefined || data.rate === null || data.rate === "" ? WORKLOAD_RATE_DEFAULT : Number(data.rate);
+  if (!Number.isFinite(rateValue) || rateValue < WORKLOAD_RATE_MIN || rateValue > WORKLOAD_RATE_MAX) {
+    errors.rate = "invalid";
+  }
+  const rate = Math.round(rateValue);
+
+  // Consent must be the boolean true. A missing checkbox, "yes" or 1 is rejected.
+  if (data.consent !== true) errors.consent = "required";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: {
+      email,
+      answers,
+      agency_size: agencySize,
+      state,
+      rate,
+      consent: true,
+      lead_token: normalizeLeadToken(data.lead_token),
+    },
+  };
 }
 
 export function validateToken(raw: unknown): string | null {

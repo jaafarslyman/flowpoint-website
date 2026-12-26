@@ -19,7 +19,14 @@ import {
   contactAutoReply,
   contactOwnerNotification,
   ownerBookingNotification,
+  workloadOwnerNotification,
+  workloadResultEmail,
 } from "../src/shared/emails.ts";
+import {
+  WORKLOAD_CONSENT_VERSION,
+  calculateWorkload,
+  workloadNumbers,
+} from "../src/shared/workload.ts";
 import { RATE_LIMITS, rateLimitKey, rateWindowStart } from "../src/shared/rate.ts";
 import { reminderWindow } from "../src/shared/reminders.ts";
 import { clientKey, constantTimeEqual, randomBookingId, randomToken, sha256Hex } from "../src/shared/tokens.ts";
@@ -32,11 +39,14 @@ import {
 } from "../src/shared/time.ts";
 import { toPublicBooking } from "../src/shared/types.ts";
 import {
+  isValidEmail,
+  normalizeEmail,
   validateBooking,
   validateContact,
   validateSlotStart,
   validateToken,
   validateUnsubscribe,
+  validateWorkload,
 } from "../src/shared/validation.ts";
 
 const SECURITY_HEADERS = {
@@ -66,7 +76,7 @@ function serializeBooking(row) {
 }
 
 function emptyState() {
-  return { bookings: [], contact_messages: [], suppression: [], rate_limits: [] };
+  return { bookings: [], contact_messages: [], suppression: [], rate_limits: [], workload_checks: [] };
 }
 
 function loadState(dataDir) {
@@ -99,12 +109,14 @@ function encodeQuotedPrintableLoose(text) {
 
 function buildEml(msg) {
   const boundary = makeBoundary();
+  const headerLines = Object.entries(msg.headers ?? {}).map(([key, value]) => `${key}: ${value}`);
   const lines = [
     `From: ${msg.from}`,
     `To: ${msg.to}`,
     `Reply-To: ${msg.replyTo}`,
     `Subject: ${msg.subject}`,
     `Date: ${new Date().toUTCString()}`,
+    ...headerLines,
     "MIME-Version: 1.0",
     "Content-Type: multipart/mixed; boundary=\"" + boundary + "\"",
     "",
@@ -164,6 +176,17 @@ export async function startMockServer(options = {}) {
       "Content-Length": Buffer.byteLength(body),
     });
     res.end(body);
+  }
+
+  async function readBody(req) {
+    let total = 0;
+    const chunks = [];
+    for await (const chunk of req) {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) return null;
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString("utf8");
   }
 
   async function readJson(req) {
@@ -292,11 +315,36 @@ export async function startMockServer(options = {}) {
       return text(res, 200, "text/plain; charset=utf-8", fs.readFileSync(path.join(outboxDir, file), "utf8"));
     }
 
+    const nowMs = now();
+
+    // RFC 8058 one-click unsubscribe: mail providers POST List-Unsubscribe=One-Click to
+    // /unsubscribe/?email=... with no Origin header. Mirrors the Worker.
+    if (pathname === "/unsubscribe" && method === "POST") {
+      const email = normalizeEmail(url.searchParams.get("email"));
+      if (!isValidEmail(email)) return text(res, 400, "text/plain; charset=utf-8", "Invalid request");
+      let body = "";
+      try {
+        for await (const chunk of req) {
+          body += chunk.toString("utf8");
+          if (body.length > 1024) break;
+        }
+      } catch {
+        body = "";
+      }
+      if (body.length > 1024 || !/List-Unsubscribe=One-Click/i.test(body)) {
+        return text(res, 400, "text/plain; charset=utf-8", "Invalid request");
+      }
+      if (!state.suppression.some((s) => s.email === email)) {
+        state.suppression.push({ email, created_at: Math.floor(nowMs / 1000), source: "unsubscribe" });
+        saveState(dataDir, state);
+      }
+      return text(res, 200, "text/plain; charset=utf-8", "");
+    }
+
     if (!pathname.startsWith("/api/")) {
       return json(res, 404, { error: "not_found" });
     }
 
-    const nowMs = now();
     const ip = clientIp(req);
 
     if (pathname === "/api/availability" && method === "GET") {
@@ -477,6 +525,79 @@ export async function startMockServer(options = {}) {
         saveState(dataDir, state);
       }
       return json(res, 200, { ok: true });
+    }
+
+    if (pathname === "/api/workload" && method === "POST") {
+      if (!(await allowRate("workload", ip, nowMs))) return json(res, 429, { error: "rate_limited" });
+      const ctype = String(req.headers["content-type"] || "").toLowerCase();
+      const noJs = ctype.startsWith("application/x-www-form-urlencoded");
+      let raw = null;
+      if (noJs) {
+        const body = await readBody(req);
+        if (body && body.length <= 8192) {
+          const p = new URLSearchParams(body);
+          raw = {
+            email: p.get("email") ?? "",
+            agency_size: p.get("agency_size") ?? "",
+            state: p.get("state") ?? "",
+            rate: p.get("rate") ?? "",
+            consent: p.get("consent") === "true",
+            lead_token: p.get("lead_token") ?? "",
+            website: p.get("website") ?? "",
+            startedAt: p.get("startedAt") ?? "",
+            answers: {
+              requests: p.get("requests") ?? "",
+              minutes: p.get("minutes") ?? "",
+              redo: p.get("redo") ?? "",
+              handler: p.get("handler") ?? "",
+              system: p.get("system") ?? "",
+            },
+          };
+        }
+      } else {
+        raw = await readJson(req);
+      }
+      if (!raw) return json(res, 400, { error: "invalid_request" });
+      const parsed = validateWorkload(raw, nowMs);
+      if (!parsed.ok) {
+        if (parsed.bot) return json(res, 400, { error: "invalid_request" });
+        return json(res, 400, { error: "validation", fields: parsed.errors });
+      }
+      const input = parsed.value;
+      const result = calculateWorkload(input.answers, input.rate);
+      const numbers = workloadNumbers(result, input.rate);
+      const id = randomBookingId();
+      const nowSec = Math.floor(nowMs / 1000);
+      const row = {
+        id,
+        email: input.email,
+        answers: JSON.stringify(input.answers),
+        agency_size: input.agency_size,
+        state: input.state,
+        lead_token: input.lead_token,
+        consent_text_version: WORKLOAD_CONSENT_VERSION,
+        consent_at: nowSec,
+        base_weekly_hours: numbers.baseWeeklyHours,
+        redo_weekly_hours: numbers.redoWeeklyHours,
+        weekly_hours: numbers.weeklyHours,
+        monthly_hours: numbers.monthlyHours,
+        hourly_rate: numbers.hourlyRate,
+        monthly_cost: numbers.monthlyCost,
+        created_at: nowSec,
+      };
+      state.workload_checks.push(row);
+      saveState(dataDir, state);
+      const suppressed = state.suppression.some((s) => s.email === input.email);
+      writeEmail(workloadResultEmail({ email: input.email, answers: input.answers, rate: input.rate, result }));
+      writeEmail(
+        workloadOwnerNotification({ id, input, result, numbers, consentAt: nowSec, suppressed, emailed: true }),
+      );
+      if (noJs) {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Check received: FlowPoint AI</title></head><body style=\"font-family: system-ui, sans-serif; max-width: 34rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.6;\"><h1>Check received.</h1><p>Your estimate is on its way by email. If it has not arrived, write to <a href=\"mailto:info@flowpoint.sbs\">info@flowpoint.sbs</a>.</p><p><a href=\"/\">FlowPoint AI home</a></p></body></html>");
+        return;
+      }
+      return json(res, 200, { ok: true, emailed: true, result: numbers });
     }
 
     return json(res, 404, { error: "not_found" });

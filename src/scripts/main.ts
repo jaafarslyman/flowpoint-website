@@ -1,4 +1,4 @@
-import { BOOKING, CONTACT_EMAIL, NAV_ITEMS, TOOL_URL } from "../content/site.ts";
+import { CONTACT_EMAIL, NAV_ITEMS, TOOL_URL } from "../content/site.ts";
 import { DUR, EASE, ScrollTrigger, gsap, prefersReducedMotion } from "./motion.ts";
 
 // Mobile menu
@@ -26,15 +26,43 @@ function initMenu(): void {
     setOpen(!isOpen);
   });
 
+  const closeBtn = menu.querySelector<HTMLButtonElement>("[data-menu-close]");
+  closeBtn?.addEventListener("click", () => {
+    setOpen(false);
+    toggle.focus();
+  });
+
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+    if (toggle.getAttribute("aria-expanded") !== "true") return;
+    if (event.key === "Escape") {
       setOpen(false);
       toggle.focus();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    // Trap focus inside the menu and the toggle while the menu is open.
+    const focusables = [
+      toggle,
+      ...Array.from(menu.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")),
+    ];
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
     }
   });
 
   menu.querySelectorAll<HTMLAnchorElement>("a").forEach((link) => {
     link.addEventListener("click", () => setOpen(false));
+  });
+  menu.querySelectorAll<HTMLButtonElement>("button:not([data-menu-close])").forEach((btn) => {
+    if (!btn.matches("[data-palette-open]")) btn.addEventListener("click", () => setOpen(false));
   });
 
   window.matchMedia("(min-width: 961px)").addEventListener("change", (event) => {
@@ -71,7 +99,6 @@ function initPalette(): void {
     { label: "Privacy", href: "/privacy/", kind: "Page" },
     { label: "Terms", href: "/terms/", kind: "Page" },
     { label: "Unsubscribe", href: "/unsubscribe/", kind: "Page" },
-    { label: "Colophon", href: "/colophon/", kind: "Page" },
     { label: "Write to FlowPoint", href: `mailto:${CONTACT_EMAIL}`, kind: "Action" },
   ];
 
@@ -138,6 +165,8 @@ function initPalette(): void {
   };
 
   const open = (): void => {
+    const menuToggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+    if (menuToggle?.getAttribute("aria-expanded") === "true") menuToggle.click();
     lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     backdrop.hidden = false;
     input.value = "";
@@ -228,98 +257,49 @@ function initProgress(): void {
   update();
 }
 
-// Desk clock in the footer
-function initDeskClock(): void {
-  const clock = document.querySelector<HTMLElement>("[data-desk-clock]");
-  if (!clock) return;
-  const timeEl = clock.querySelector<HTMLElement>("[data-clock-time]");
-  const stateEl = clock.querySelector<HTMLElement>("[data-clock-state]");
-  const dot = clock.querySelector<HTMLElement>("[data-clock-dot]");
-  const ownerTz = clock.dataset.ownerTz || BOOKING.ownerTimezone;
-  const openTime = clock.dataset.open || BOOKING.openTime;
-  const closeTime = clock.dataset.close || BOOKING.closeTime;
-  const days = (clock.dataset.days || BOOKING.workingDays.join(","))
-    .split(",")
-    .map((d) => Number(d.trim()));
-
-  const toMinutes = (value: string): number => {
-    const [h, m] = value.split(":").map(Number);
-    return h * 60 + (m || 0);
-  };
-
-  const update = (): void => {
-    const now = new Date();
-    if (timeEl) {
-      timeEl.textContent = new Intl.DateTimeFormat("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(now);
-      timeEl.setAttribute("datetime", now.toISOString());
-    }
-    try {
-      const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: ownerTz,
-        hourCycle: "h23",
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).formatToParts(now);
-      const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-      const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-      const weekday = dayMap[get("weekday")] ?? 0;
-      const minutes = (Number(get("hour")) % 24) * 60 + Number(get("minute"));
-      const open = days.includes(weekday) && minutes >= toMinutes(openTime) && minutes < toMinutes(closeTime);
-      if (stateEl) stateEl.textContent = open ? "Open now" : "Closed now";
-      if (dot) dot.classList.toggle("is-open", open);
-    } catch {
-      if (stateEl) stateEl.textContent = "Closed now";
-    }
-  };
-  update();
-  window.setInterval(update, 15000);
-}
-
-// Section index in the right margin (desktop only)
-function initSectionIndex(): void {
-  const sections = Array.from(document.querySelectorAll<HTMLElement>("main [data-section]"));
-  if (sections.length < 3) return;
-  const nav = document.createElement("nav");
-  nav.className = "section-index";
-  nav.setAttribute("aria-label", "On this page");
-  const links: HTMLAnchorElement[] = [];
-  sections.forEach((section, i) => {
-    if (!section.id) section.id = `section-${i + 1}`;
-    const label = section.dataset.indexLabel || section.id;
-    const a = document.createElement("a");
-    a.href = `#${section.id}`;
-    a.textContent = label;
-    a.dataset.forSection = section.id;
-    nav.append(a);
-    links.push(a);
-  });
-  document.body.append(nav);
-
-  const setActive = (id: string): void => {
-    links.forEach((a) => a.classList.toggle("is-active", a.dataset.forSection === id));
-    const section = document.getElementById(id);
-    const onInk =
-      Boolean(section?.classList.contains("section--ink")) ||
-      Boolean(section?.classList.contains("hero")) ||
-      Boolean(section?.classList.contains("final-cta"));
-    nav.classList.toggle("section-index--on-ink", onInk);
-  };
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible?.target instanceof HTMLElement && visible.target.id) setActive(visible.target.id);
-    },
-    { rootMargin: "-35% 0px -50% 0px", threshold: [0, 0.2, 0.6] },
+// Slim sticky bottom bar on mobile: appears after the hero scrolls away and never
+// covers a form field or the workload tool.
+function initMobileCta(): void {
+  const bar = document.querySelector<HTMLElement>("[data-mobile-cta]");
+  if (!bar) return;
+  bar.hidden = false;
+  const hero = document.querySelector<HTMLElement>(".hero, .page-hero");
+  const guards = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-workload], .booking-section, form, .workload-tool"),
   );
-  sections.forEach((s) => observer.observe(s));
-  setActive(sections[0].id);
+  let heroGone = false;
+  let guardVisible = false;
+
+  const paint = (): void => {
+    bar.classList.toggle("is-visible", heroGone && !guardVisible);
+  };
+
+  const checkGuards = (): void => {
+    guardVisible = guards.some((node) => {
+      if (node.closest("[data-mobile-cta]")) return false;
+      if (node.hasAttribute("hidden")) return false;
+      const rect = node.getBoundingClientRect();
+      return rect.top < window.innerHeight && rect.bottom > 0;
+    });
+    paint();
+  };
+
+  if (hero) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        heroGone = !entries[0]?.isIntersecting;
+        paint();
+      },
+      { threshold: 0 },
+    );
+    observer.observe(hero);
+  } else {
+    heroGone = window.scrollY > 200;
+  }
+  window.addEventListener("scroll", checkGuards, { passive: true });
+  window.addEventListener("resize", paint);
+  checkGuards();
+  paint();
 }
 
 // Magnetic primary CTA on fine pointers. Transform only; disabled for reduced motion.
@@ -356,12 +336,48 @@ function initMagnetic(): void {
   });
 }
 
+// Gentle reveal on scroll: translate 16px + fade. Off for prefers-reduced-motion.
+function initReveal(): void {
+  if (prefersReducedMotion()) return;
+  const nodes = gsap.utils.toArray<HTMLElement>("[data-reveal], .rule-item, .package-block, .trust-note, .faq-aside, .contact-aside, .about-slip, .workload-note");
+  if (nodes.length === 0) return;
+  nodes.forEach((node) => {
+    gsap.fromTo(
+      node,
+      { autoAlpha: 0, y: 16 },
+      {
+        autoAlpha: 1,
+        y: 0,
+        duration: DUR[4],
+        ease: EASE.out,
+        clearProps: "transform,opacity,visibility",
+        scrollTrigger: { trigger: node, start: "top 88%", once: true },
+      },
+    );
+  });
+}
+
 // Set the form start time for the minimum-time-to-submit check.
 function initStartedAt(): void {
   const inputs = document.querySelectorAll<HTMLInputElement>("[data-started-at]");
   const started = String(Date.now());
   inputs.forEach((input) => {
     input.value = started;
+  });
+}
+
+// FAQ accordion: H3 > button[aria-expanded][aria-controls] > region. Works without JS only by
+// showing the closed panels; the first panel is open in the static HTML.
+function initFaq(): void {
+  document.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    const btn = target?.closest<HTMLButtonElement>("button.faq-q");
+    if (!btn) return;
+    const panel = document.getElementById(btn.getAttribute("aria-controls") || "");
+    if (!panel) return;
+    const open = btn.getAttribute("aria-expanded") === "true";
+    btn.setAttribute("aria-expanded", String(!open));
+    panel.hidden = open;
   });
 }
 
@@ -376,10 +392,11 @@ function start(): void {
   initMenu();
   initPalette();
   initProgress();
-  initDeskClock();
-  initSectionIndex();
+  initMobileCta();
   initMagnetic();
   initStartedAt();
+  initReveal();
+  initFaq();
   initCleanup();
 }
 

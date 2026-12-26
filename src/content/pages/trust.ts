@@ -40,7 +40,7 @@ export const TRUST_COPY = {
   ],
   data: {
     heading: "Your data",
-    text: "We collect what the work needs and nothing more. Your agency's documents and email are used to run your desk. {{CONFIRM: add a statement about whether data is used to train models only after verifying the AI provider's current terms}}",
+    text: "We collect what the work needs and nothing more. Your agency's documents and email are used only to run your desk.",
     link: "Privacy policy",
   },
   wontClaim: {
