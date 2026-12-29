@@ -4,11 +4,13 @@ import {
   addDaysToKey,
   dateKeyInTz,
   formatDateLong,
-  formatDateShort,
   formatShortTz,
   formatTime,
   isValidTimeZone,
+  tzDisplay,
 } from "../shared/time.ts";
+import { countSlotsByDay, formatKey, slotsByDay } from "../shared/datepicker.ts";
+import { createDatePicker, type DatePickerHandle } from "./datepicker.ts";
 import { DUR, EASE, Flip, gsap, prefersReducedMotion, stampLand } from "./motion.ts";
 
 const c = BOOK_COPY;
@@ -83,10 +85,9 @@ function start(): void {
   const summary = root.querySelector<HTMLElement>("[data-booking-error-summary]");
   const summaryList = root.querySelector<HTMLElement>("[data-booking-error-list]");
   const slotArea = root.querySelector<HTMLElement>("[data-slot-area]");
-  const weekStrip = root.querySelector<HTMLElement>("[data-week-strip]");
-  const weekLabel = root.querySelector<HTMLElement>("[data-week-label]");
-  const weekPrev = root.querySelector<HTMLButtonElement>("[data-week-prev]");
-  const weekNext = root.querySelector<HTMLButtonElement>("[data-week-next]");
+  const pickerMount = root.querySelector<HTMLElement>("[data-datepicker-mount]");
+  const slotHead = root.querySelector<HTMLElement>("[data-slot-head]");
+  const slotSummary = root.querySelector<HTMLElement>("[data-slot-summary]");
   const emptyNote = root.querySelector<HTMLElement>("[data-booking-empty]");
   const bookingFallback = root.querySelector<HTMLElement>("[data-booking-fallback]");
   const tzLabel = root.querySelector<HTMLElement>("[data-tz-label]");
@@ -110,10 +111,9 @@ function start(): void {
     !summary ||
     !summaryList ||
     !slotArea ||
-    !weekStrip ||
-    !weekLabel ||
-    !weekPrev ||
-    !weekNext ||
+    !pickerMount ||
+    !slotHead ||
+    !slotSummary ||
     !emptyNote ||
     !tzLabel ||
     !tzChange ||
@@ -134,14 +134,18 @@ function start(): void {
 
   let visitorTz = getStorageTz() || browserTz();
   let slots: number[] = [];
-  let slotsByVisitorDay = new Map<string, number[]>();
+  let slotsByVisitorDay: Record<string, number[]> = {};
+  let dayCounts: Record<string, number> = {};
   let todayVisitorKey = dateKeyInTz(Date.now(), visitorTz);
-  let weekOffset = 0;
   let selectedDay: string | null = null;
   let selectedStart: number | null = null;
   let currentStep = 1;
   let submitting = false;
-  const maxWeekOffset = Math.max(0, Math.min(2, Math.floor((BOOKING.windowDays - 1) / 7)));
+  let picker: DatePickerHandle | null = null;
+  let loadedTo = "";
+  let loadingAvailability = true;
+  let availabilityError = false;
+  const windowDays = BOOKING.windowDays;
 
   // Mounts let the ticket follow the user through the steps.
   const ticketHome = ticket.parentElement as HTMLElement;
@@ -159,7 +163,7 @@ function start(): void {
   notice.className = "form-status is-error";
   notice.hidden = true;
   notice.setAttribute("role", "alert");
-  weekStrip.parentElement?.parentElement?.before(notice);
+  slotArea.parentElement?.before(notice);
 
   const showNotice = (text: string): void => {
     notice.textContent = text;
@@ -179,7 +183,7 @@ function start(): void {
   };
 
   const renderTzLabel = (): void => {
-    tzLabel.textContent = `${visitorTz} (${formatShortTz(visitorTz)})`;
+    tzLabel.textContent = tzDisplay(visitorTz);
   };
 
   tzChange.addEventListener("click", () => {
@@ -196,11 +200,13 @@ function start(): void {
     setStorageTz(next);
     tzWrap.hidden = true;
     tzChange.setAttribute("aria-expanded", "false");
-    clearSelection(false);
+    clearSelection(true);
     recomputeDays();
+    if (selectedDay && !(slotsByVisitorDay[selectedDay]?.length)) selectedDay = null;
     renderTzLabel();
-    renderWeek();
-    renderDaySlots();
+    picker?.update({ counts: dayCounts, todayKey: todayVisitorKey, maxKey: pickerMaxKey() });
+    if (selectedDay) picker?.setValue(selectedDay);
+    renderSlots(true);
     tzChange.focus();
   });
 
@@ -292,21 +298,14 @@ function start(): void {
   };
 
   /* ---------- Availability ---------- */
+  const ownerToday = (): string => dateKeyInTz(Date.now(), BOOKING.ownerTimezone);
+  const maxOwnerKey = (): string => addDaysToKey(ownerToday(), windowDays - 1);
+  const pickerMaxKey = (): string => addDaysToKey(dateKeyInTz(Date.now(), visitorTz), windowDays + 1);
+
   const recomputeDays = (): void => {
     todayVisitorKey = dateKeyInTz(Date.now(), visitorTz);
-    slotsByVisitorDay = new Map();
-    for (const startSec of slots) {
-      const day = dateKeyInTz(startSec * 1000, visitorTz);
-      const list = slotsByVisitorDay.get(day) ?? [];
-      list.push(startSec);
-      slotsByVisitorDay.set(day, list);
-    }
-  };
-
-  const weekDays = (): string[] => {
-    const out: string[] = [];
-    for (let i = 0; i < 7; i += 1) out.push(addDaysToKey(todayVisitorKey, weekOffset * 7 + i));
-    return out;
+    slotsByVisitorDay = slotsByDay(slots, visitorTz);
+    dayCounts = countSlotsByDay(slots, visitorTz);
   };
 
   const renderSlotAreaMessage = (message: string, withContact = false): void => {
@@ -325,24 +324,38 @@ function start(): void {
     }
   };
 
-  const renderDaySlots = (): void => {
+  const renderSlots = (animate = false): void => {
     slotArea.textContent = "";
-    if (!selectedDay) {
-      renderSlotAreaMessage("No open times this week. Try the next week.");
+    if (loadingAvailability) {
+      slotHead.hidden = true;
+      renderSlotAreaMessage(c.states.loading);
       return;
     }
-    const list = slotsByVisitorDay.get(selectedDay) ?? [];
+    if (availabilityError) {
+      slotHead.hidden = true;
+      renderSlotAreaMessage(c.states.network);
+      return;
+    }
+    if (!selectedDay) {
+      slotHead.hidden = true;
+      if (slots.length === 0) renderSlotAreaMessage(c.states.empty, true);
+      else renderSlotAreaMessage("Pick a date to see open times.");
+      return;
+    }
+    const list = slotsByVisitorDay[selectedDay] ?? [];
     if (list.length === 0) {
+      slotHead.hidden = true;
       renderSlotAreaMessage("No open times on this day.");
       return;
     }
-    const label = document.createElement("p");
-    label.className = "slot-area-label";
-    label.textContent = `${formatDateLong(list[0] * 1000, visitorTz)} · ${formatShortTz(visitorTz)}`;
+    if (slotsByVisitorDay[selectedDay]) {
+      slotHead.hidden = false;
+      if (slotSummary) slotSummary.textContent = `${formatKey(selectedDay, "short")} · ${list.length} open`;
+    }
     const wrap = document.createElement("div");
     wrap.className = "slot-list";
     wrap.setAttribute("role", "group");
-    wrap.setAttribute("aria-label", `Open times on ${formatDateLong(list[0] * 1000, visitorTz)}`);
+    wrap.setAttribute("aria-label", `Open times on ${formatKey(selectedDay, "long")}`);
     for (const startSec of list) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -353,7 +366,21 @@ function start(): void {
       btn.addEventListener("click", () => chooseSlot(startSec));
       wrap.append(btn);
     }
-    slotArea.append(label, wrap);
+    slotArea.append(wrap);
+    if (animate && !prefersReducedMotion()) {
+      slotArea.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+    }
+  };
+
+  const onPickDate = (key: string | null): void => {
+    if (key === selectedDay) {
+      renderSlots();
+      return;
+    }
+    selectedDay = key;
+    clearSelection(true);
+    showNotice("");
+    renderSlots(true);
   };
 
   const updateTicket = (): void => {
@@ -399,106 +426,92 @@ function start(): void {
     ticketStatus.textContent = "Held while you finish";
   };
 
-  const renderWeek = (): void => {
-    const days = weekDays();
-    weekLabel.textContent = `${formatDateShort(new Date(`${days[0]}T12:00:00Z`).getTime(), "UTC")} – ${formatDateShort(new Date(`${days[6]}T12:00:00Z`).getTime(), "UTC")}`;
-    weekPrev.disabled = weekOffset <= 0;
-    weekNext.disabled = weekOffset >= maxWeekOffset;
-    weekStrip.textContent = "";
-    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    let firstOpen: string | null = null;
-    for (const key of days) {
-      const list = slotsByVisitorDay.get(key) ?? [];
-      if (list.length > 0 && !firstOpen) firstOpen = key;
-    }
-    if (!selectedDay || !days.includes(selectedDay)) selectedDay = firstOpen;
-    for (const key of days) {
-      const list = slotsByVisitorDay.get(key) ?? [];
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "day-chip";
-      btn.disabled = list.length === 0;
-      btn.setAttribute("aria-pressed", String(key === selectedDay));
-      const weekday = dayNames[new Date(`${key}T12:00:00Z`).getUTCDay()];
-      const dayNum = key.slice(8, 10);
-      const strong = document.createElement("strong");
-      strong.textContent = String(Number(dayNum));
-      const count = document.createElement("span");
-      count.className = "day-count";
-      count.textContent = list.length > 0 ? `${list.length} open` : "—";
-      btn.append(document.createTextNode(weekday), strong, count);
-      btn.setAttribute("aria-label", `${formatDateLong(list[0] ? list[0] * 1000 : new Date(`${key}T12:00:00Z`).getTime(), visitorTz)}${list.length > 0 ? `, ${list.length} open times` : ", no open times"}`);
-      btn.addEventListener("click", () => {
-        selectedDay = key;
-        renderWeek();
-        renderDaySlots();
-      });
-      weekStrip.append(btn);
-    }
-    if (slots.length === 0) {
-      renderSlotAreaMessage(c.states.empty, true);
-      emptyNote.hidden = true;
-    } else {
-      emptyNote.hidden = true;
-      renderDaySlots();
-    }
-  };
-
   // The hand-booking note appears only if loading fails or takes over 8 seconds.
   let slowFallbackTimer = 0;
   const revealBookingFallback = (): void => {
     window.clearTimeout(slowFallbackTimer);
     if (bookingFallback) bookingFallback.hidden = false;
   };
-
-  const loadAvailability = async (): Promise<void> => {
-    if (bookingFallback) bookingFallback.hidden = true;
+  const settleBookingFallback = (): void => {
     window.clearTimeout(slowFallbackTimer);
-    slowFallbackTimer = window.setTimeout(revealBookingFallback, 8000);
-    slotArea.textContent = "";
-    renderSlotAreaMessage(c.states.loading);
-    weekStrip.textContent = "";
-    weekLabel.textContent = "Loading...";
-    weekPrev.disabled = true;
-    weekNext.disabled = true;
+    if (bookingFallback) bookingFallback.hidden = true;
+  };
+
+  // Availability is read from /api/availability only. The API takes up to 31 days per
+  // call, so the booking window is read in ranges. Nothing is invented for a day or
+  // month that the API did not return.
+  let chain: Promise<void> = Promise.resolve();
+
+  const fetchChunk = async (from: string, to: string): Promise<boolean> => {
     try {
-      const from = dateKeyInTz(Date.now(), BOOKING.ownerTimezone);
-      const to = addDaysToKey(from, BOOKING.windowDays - 1);
       const res = await fetch(`/api/availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {
         headers: { Accept: "application/json" },
         cache: "no-store",
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { slots?: string[] };
-      slots = (data.slots ?? [])
-        .map((iso) => Math.floor(Date.parse(iso) / 1000))
-        .filter((n) => Number.isFinite(n))
-        .sort((a, b) => a - b);
+      const merged = new Set<number>(slots);
+      for (const iso of data.slots ?? []) {
+        const sec = Math.floor(Date.parse(iso) / 1000);
+        if (Number.isFinite(sec)) merged.add(sec);
+      }
+      slots = [...merged].sort((a, b) => a - b);
+      loadedTo = to;
+      loadingAvailability = false;
+      availabilityError = false;
       recomputeDays();
-      selectedDay = null;
-      renderWeek();
-      window.clearTimeout(slowFallbackTimer);
-      if (bookingFallback) bookingFallback.hidden = true;
+      settleBookingFallback();
+      renderTzLabel();
+      picker?.update({ loading: false, counts: dayCounts, todayKey: todayVisitorKey, maxKey: pickerMaxKey() });
+      renderSlots();
+      return true;
     } catch {
+      loadingAvailability = false;
+      availabilityError = true;
+      picker?.update({ loading: false });
       revealBookingFallback();
-      weekLabel.textContent = "Calendar";
-      renderSlotAreaMessage(c.states.network);
+      renderSlots();
       emptyNote.hidden = true;
+      return false;
     }
   };
 
-  weekPrev.addEventListener("click", () => {
-    if (weekOffset <= 0) return;
-    weekOffset -= 1;
+  /** Load availability up to targetKey, one API range at a time. */
+  const ensureRange = (targetKey: string): Promise<void> => {
+    chain = chain.then(async () => {
+      const cap = targetKey < maxOwnerKey() ? targetKey : maxOwnerKey();
+      while (loadedTo < cap) {
+        const from = loadedTo ? addDaysToKey(loadedTo, 1) : ownerToday();
+        const limit = addDaysToKey(from, 30);
+        const to = limit < cap ? limit : cap;
+        const ok = await fetchChunk(from, to);
+        if (!ok) break;
+      }
+    });
+    return chain;
+  };
+
+  const onNeedRange = (toKey: string): void => {
+    if (loadingAvailability || availabilityError) return;
+    if (!loadedTo || toKey > loadedTo) void ensureRange(toKey);
+  };
+
+  const loadAvailability = async (): Promise<void> => {
+    loadingAvailability = true;
+    availabilityError = false;
+    loadedTo = "";
+    slots = [];
+    dayCounts = {};
+    slotsByVisitorDay = {};
     selectedDay = null;
-    renderWeek();
-  });
-  weekNext.addEventListener("click", () => {
-    if (weekOffset >= maxWeekOffset) return;
-    weekOffset += 1;
-    selectedDay = null;
-    renderWeek();
-  });
+    if (bookingFallback) bookingFallback.hidden = true;
+    window.clearTimeout(slowFallbackTimer);
+    slowFallbackTimer = window.setTimeout(revealBookingFallback, 8000);
+    picker?.setValue(null);
+    picker?.update({ loading: true, counts: {} });
+    renderSlots();
+    await ensureRange(maxOwnerKey());
+  };
 
   /* ---------- Steps ---------- */
   const moveTicket = (step: number): void => {
@@ -722,15 +735,17 @@ function start(): void {
     stepContinue.disabled = true;
     ticket.hidden = true;
     ticket.classList.remove("is-stamped", "is-landed");
-    weekOffset = 0;
     await loadAvailability();
     // Pick the nearest open slot after the one that was taken, if any.
     const nearest = slots.find((s) => oldStart === null || s >= oldStart) ?? slots[0];
     if (nearest !== undefined) {
       const day = dateKeyInTz(nearest * 1000, visitorTz);
       selectedDay = day;
-      renderWeek();
-      renderDaySlots();
+      picker?.setValue(day);
+      renderSlots(true);
+    } else {
+      picker?.setValue(null);
+      renderSlots();
     }
     setStep(1, false);
     showNotice(c.states.slotTaken);
@@ -741,6 +756,13 @@ function start(): void {
   /* ---------- Boot ---------- */
   renderTzSelect();
   renderTzLabel();
+  picker = createDatePicker(pickerMount, {
+    todayKey: todayVisitorKey,
+    timeZone: visitorTz,
+    loading: true,
+    onSelect: onPickDate,
+    onNeedRange,
+  });
   setStep(1, false);
   void loadAvailability();
 }

@@ -7,6 +7,7 @@ import {
   formatDateShort,
   formatShortTz,
   formatTime,
+  tzDisplay,
 } from "../shared/time.ts";
 import { stampLand } from "./motion.ts";
 
@@ -198,7 +199,7 @@ function start(): void {
       wrap.append(back);
       return;
     }
-    wrap.append(paragraph(`Times shown in ${tz} (${formatShortTz(tz)}).`, "mono"));
+    wrap.append(paragraph(`Times shown in ${tzDisplay(tz)}.`, "mono"));
     const pickWrap = document.createElement("div");
     pickWrap.className = "manage-pick";
     let moveBtn: HTMLButtonElement | null = null;

@@ -1,29 +1,22 @@
 import { BOOKING } from "../content/site.ts";
-import { DUR, EASE, SplitText, gsap, prefersReducedMotion, stampLand } from "./motion.ts";
+import { HOME_COPY } from "../content/pages/home.ts";
+import { addDaysToKey, dateKeyInTz, formatTime, isValidTimeZone, tzDisplay } from "../shared/time.ts";
+import { countSlotsByDay, formatKey, slotsByDay } from "../shared/datepicker.ts";
+import { createDatePicker } from "./datepicker.ts";
+import { Flip, gsap, prefersReducedMotion, stampLand } from "./motion.ts";
 
 const STAMP_HTML =
   '<span class="stamp stamp--size-sm" role="img" aria-label="Approved"><svg viewBox="0 0 260 120" aria-hidden="true" focusable="false"><use href="#stamp-mark"></use></svg></span>';
 
 /* ---------- Hero title ---------- */
+// On phones the hero title, reveal and lane motion stay static so the first load stays light.
+function isMobileViewport(): boolean {
+  return window.matchMedia("(max-width: 900px)").matches;
+}
+
 function initHeroTitle(): void {
-  const title = document.querySelector<HTMLElement>("[data-hero-title]");
-  if (!title || prefersReducedMotion()) return;
-  const run = (): void => {
-    const split = SplitText.create(title, { type: "words", wordsClass: "split-word" });
-    gsap.from(split.words, {
-      autoAlpha: 0,
-      y: 26,
-      duration: DUR[4],
-      stagger: 0.035,
-      ease: EASE.out,
-      clearProps: "transform,opacity,visibility",
-    });
-  };
-  if (document.fonts?.ready) {
-    document.fonts.ready.then(run).catch(run);
-  } else {
-    run();
-  }
+  // Part 3: the h1 is fully visible at load. No fade-in that delays it.
+  // Intentionally a no-op; kept as a hook point.
 }
 
 /* ---------- Live desk: three lanes, three persistent cards ---------- */
@@ -59,14 +52,20 @@ function initLiveDesk(): void {
     node.textContent = "";
     const strong = document.createElement("strong");
     const span = document.createElement("span");
+    // Part 3 lane content: New = request card with a "New" tag; Needs a person = the
+    // coverage question; Done = the approved certificate. No approval label in New.
     if (lane === 2) {
-      strong.textContent = "Approved by a person";
+      strong.textContent = "Approved certificate";
       span.textContent = card.subject;
     } else if (lane === 1) {
       strong.textContent = card.source;
       span.textContent = "Coverage question routed to a person";
     } else {
       strong.textContent = card.source;
+      const tag = document.createElement("span");
+      tag.className = "feed-tag";
+      tag.textContent = "New";
+      strong.append(tag);
       span.textContent = card.subject;
     }
     node.append(strong, span);
@@ -78,7 +77,7 @@ function initLiveDesk(): void {
     paint(node, DESK_CARDS[i], laneOf[i]);
     lanes[laneOf[i]].append(node);
   });
-  if (prefersReducedMotion()) return;
+  if (prefersReducedMotion() || isMobileViewport()) return;
 
   // Each card moves between lanes as the SAME element. No duplicates, no ghost card.
   const nextLane = (lane: number): number => (lane === 0 ? 2 : lane === 2 ? 1 : 0);
@@ -98,35 +97,50 @@ function initLiveDesk(): void {
   });
 }
 
-/* ---------- How it works: pinned scroll story on desktop, stacked on mobile ---------- */
+/* ---------- How it works: pinned story on desktop, stacked on mobile (Part 3) ----------
+   Desktop: the left card shows the active step (counter, name, one sentence), the pill row
+   and the right-column screen follow the scroll. Mobile: every step stacks with its own
+   screen; no pinning. */
 function initHowStory(): void {
   const section = document.querySelector<HTMLElement>("[data-how-story]");
   const pin = section?.querySelector<HTMLElement>("[data-how-pin]");
-  const steps = section ? Array.from(section.querySelectorAll<HTMLElement>("[data-how-step]")) : [];
-  if (!section || !pin || steps.length < 2) return;
+  if (!section || !pin) return;
+  const items = HOME_COPY.how.items;
+  const count = section.querySelector<HTMLElement>("[data-how-count]");
+  const nameEl = section.querySelector<HTMLElement>("[data-how-name]");
+  const textEl = section.querySelector<HTMLElement>("[data-how-text]");
+  const pills = Array.from(section.querySelectorAll<HTMLElement>("[data-how-pill]"));
+  const shots = Array.from(section.querySelectorAll<HTMLElement>("[data-how-shot]"));
+  if (items.length < 2 || shots.length < 2) return;
+  let current = -1;
+  const show = (i: number): void => {
+    const next = Math.max(0, Math.min(items.length - 1, i));
+    if (next === current) return;
+    current = next;
+    if (count) count.textContent = `Step ${next + 1} of ${items.length}`;
+    if (nameEl) nameEl.textContent = items[next].name;
+    if (textEl) textEl.textContent = items[next].text;
+    pills.forEach((pill, k) => pill.classList.toggle("is-on", k === next));
+    shots.forEach((shot, k) => shot.classList.toggle("is-on", k === next));
+  };
+  show(0);
   const mm = gsap.matchMedia();
   mm.add("(min-width: 901px) and (prefers-reduced-motion: no-preference)", () => {
-    section.classList.add("is-story");
-    steps.forEach((step, i) => gsap.set(step, { autoAlpha: i === 0 ? 1 : 0, y: i === 0 ? 0 : 16 }));
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: section,
         start: "top top",
-        end: () => "+=" + window.innerHeight * (steps.length - 1),
+        end: () => "+=" + window.innerHeight * (items.length - 1),
         pin: pin,
         scrub: 0.4,
         anticipatePin: 1,
         invalidateOnRefresh: true,
+        onUpdate: (self) => show(Math.round(self.progress * (items.length - 1))),
       },
     });
-    steps.forEach((step, i) => {
-      if (i === 0) return;
-      tl.to(steps[i - 1], { autoAlpha: 0, y: -16, duration: 0.4 }, i - 1)
-        .fromTo(step, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.4 }, i - 1 + 0.15);
-    });
+    tl.to({}, { duration: items.length - 1 });
     return () => {
-      section.classList.remove("is-story");
-      gsap.set(steps, { clearProps: "all" });
+      gsap.set(pin, { clearProps: "all" });
     };
   });
 }
@@ -293,15 +307,43 @@ function initSimulator(): void {
 }
 
 
-/* ---------- Home booking embed: slots load lazily when the calendar scrolls into view ---------- */
+/* ---------- Home booking embed: date picker + slots, loaded lazily when near the viewport ---------- */
 function initHomeCalendar(): void {
   const root = document.querySelector<HTMLElement>("[data-home-calendar]");
   if (!root) return;
+  const mount = root.querySelector<HTMLElement>("[data-datepicker-mount]");
   const slotArea = root.querySelector<HTMLElement>("[data-slot-area]");
-  const weekStrip = root.querySelector<HTMLElement>("[data-week-strip]");
-  const weekLabel = root.querySelector<HTMLElement>("[data-week-label]");
-  const fallback = document.querySelector<HTMLElement>("[data-booking-fallback]");
-  if (!slotArea || !weekStrip || !weekLabel) return;
+  const slotHead = root.querySelector<HTMLElement>("[data-slot-head]");
+  const slotSummary = root.querySelector<HTMLElement>("[data-slot-summary]");
+  const tzLabel = root.querySelector<HTMLElement>("[data-tz-label]");
+  const fallback = root.closest(".home-book-grid")?.querySelector<HTMLElement>("[data-booking-fallback]") ?? null;
+  if (!mount || !slotArea || !slotHead || !slotSummary || !tzLabel) return;
+  const slotAreaEl: HTMLElement = slotArea;
+  const slotHeadEl: HTMLElement = slotHead;
+  const slotSummaryEl: HTMLElement = slotSummary;
+  const tzLabelEl: HTMLElement = tzLabel;
+
+  let visitorTz = "America/New_York";
+  try {
+    visitorTz = Intl.DateTimeFormat().resolvedOptions().timeZone || visitorTz;
+  } catch {
+    /* keep the fallback */
+  }
+  if (!isValidTimeZone(visitorTz)) visitorTz = "America/New_York";
+
+  const windowDays = BOOKING.windowDays;
+  const ownerToday = (): string => dateKeyInTz(Date.now(), BOOKING.ownerTimezone);
+  const maxOwnerKey = (): string => addDaysToKey(ownerToday(), windowDays - 1);
+  const todayKey = (): string => dateKeyInTz(Date.now(), visitorTz);
+
+  let slots: number[] = [];
+  let byDay: Record<string, number[]> = {};
+  let counts: Record<string, number> = {};
+  let loadedTo = "";
+  let selectedDay: string | null = null;
+  let loading = true;
+  let failed = false;
+  let started = false;
 
   // The hand-booking note stays hidden unless loading fails or takes over 8 seconds.
   let slowTimer = 0;
@@ -313,112 +355,125 @@ function initHomeCalendar(): void {
     window.clearTimeout(slowTimer);
     if (fallback) fallback.hidden = true;
   };
+  if (fallback) fallback.hidden = true;
 
-  let loaded = false;
-  let slots: number[] = [];
-  let visitorTz = "UTC";
-  try {
-    visitorTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
-  } catch {
-    /* keep UTC */
-  }
+  const picker = createDatePicker(mount, {
+    todayKey: todayKey(),
+    timeZone: visitorTz,
+    loading: true,
+    onSelect: (key) => {
+      if (key === selectedDay) return;
+      selectedDay = key;
+      renderSlots(true);
+    },
+    onNeedRange: (toKey) => {
+      if (!loading && !failed) void ensureRange(toKey);
+    },
+  });
 
-  const fmt = (sec: number, opts: Intl.DateTimeFormatOptions): string =>
-    new Intl.DateTimeFormat("en-US", { ...opts, timeZone: visitorTz }).format(new Date(sec * 1000));
-
-  const renderSlots = (dayKey: string): void => {
-    const list = slots.filter((s) => new Intl.DateTimeFormat("en-CA", { timeZone: visitorTz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(s * 1000)) === dayKey);
-    slotArea.textContent = "";
-    if (list.length === 0) {
+  function renderSlots(animate = false): void {
+    slotAreaEl.textContent = "";
+    slotHeadEl.hidden = true;
+    const message = (text: string): void => {
       const p = document.createElement("p");
       p.className = "loading-line";
-      p.textContent = "No open times on this day. Try the next week.";
-      slotArea.append(p);
+      p.textContent = text;
+      slotAreaEl.append(p);
+    };
+    if (loading) {
+      message("Checking the calendar...");
       return;
     }
+    if (failed) {
+      message("We couldn't reach the calendar. Write to info@flowpoint.sbs.");
+      return;
+    }
+    if (!selectedDay) {
+      message(slots.length === 0 ? "No open times in this window. Write to info@flowpoint.sbs." : "Pick a date to see open times.");
+      return;
+    }
+    const list = byDay[selectedDay] ?? [];
+    if (list.length === 0) {
+      message("No open times on this day. Pick another date.");
+      return;
+    }
+    slotHeadEl.hidden = false;
+    slotSummaryEl.textContent = `${formatKey(selectedDay, "short")} · ${list.length} open`;
+    tzLabelEl.textContent = tzDisplay(visitorTz);
     const wrap = document.createElement("div");
     wrap.className = "slot-list";
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("aria-label", `Open times on ${formatKey(selectedDay, "long")}`);
     for (const startSec of list) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "slot-btn";
-      btn.textContent = fmt(startSec, { hour: "numeric", minute: "2-digit" });
+      btn.textContent = formatTime(startSec * 1000, visitorTz);
       wrap.append(btn);
     }
-    slotArea.append(wrap);
-  };
+    slotAreaEl.append(wrap);
+    if (animate && !prefersReducedMotion()) {
+      slotAreaEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+    }
+  }
 
-  const load = async (): Promise<void> => {
-    if (loaded) return;
-    loaded = true;
-    slowTimer = window.setTimeout(revealFallback, 8000);
+  // Availability comes only from /api/availability, one range at a time (31 days max).
+  let chain: Promise<void> = Promise.resolve();
+
+  const fetchChunk = async (from: string, to: string): Promise<boolean> => {
     try {
-      const now = new Date();
-      const dayKey = (d: Date): string =>
-        new Intl.DateTimeFormat("en-CA", { timeZone: BOOKING.ownerTimezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-      const from = dayKey(now);
-      const toD = new Date(now.getTime() + (BOOKING.windowDays - 1) * 86400000);
-      const to = dayKey(toD);
       const res = await fetch(`/api/availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {
         headers: { Accept: "application/json" },
         cache: "no-store",
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { slots?: string[] };
-      slots = (data.slots ?? [])
-        .map((iso) => Math.floor(Date.parse(iso) / 1000))
-        .filter((n) => Number.isFinite(n))
-        .sort((a, b) => a - b);
+      const merged = new Set<number>(slots);
+      for (const iso of data.slots ?? []) {
+        const sec = Math.floor(Date.parse(iso) / 1000);
+        if (Number.isFinite(sec)) merged.add(sec);
+      }
+      slots = [...merged].sort((a, b) => a - b);
+      loadedTo = to;
+      loading = false;
+      failed = false;
+      byDay = slotsByDay(slots, visitorTz);
+      counts = countSlotsByDay(slots, visitorTz);
       settleFallback();
-      if (slots.length === 0) {
-        weekLabel.textContent = "Calendar";
-        const p = document.createElement("p");
-        p.className = "loading-line";
-        p.textContent = "No open times in this window. Write to info@flowpoint.sbs.";
-        slotArea.textContent = "";
-        slotArea.append(p);
-        return;
-      }
-      // Show the first five open days, grouped.
-      weekLabel.textContent = `Times in ${visitorTz}`;
-      const days = new Map<string, number[]>();
-      for (const s of slots) {
-        const key = new Intl.DateTimeFormat("en-CA", { timeZone: visitorTz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(s * 1000));
-        const list = days.get(key) ?? [];
-        list.push(s);
-        days.set(key, list);
-      }
-      const entries = Array.from(days.entries()).slice(0, 5);
-      let firstKey = entries[0][0];
-      for (const [key, list] of entries) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "day-chip";
-        btn.setAttribute("aria-pressed", String(key === firstKey));
-        const strong = document.createElement("strong");
-        strong.textContent = fmt(Number(new Date(`${key}T12:00:00Z`).getTime() / 1000), { month: "short", day: "numeric" });
-        const count = document.createElement("span");
-        count.className = "day-count";
-        count.textContent = `${list.length} open`;
-        btn.append(strong, count);
-        btn.addEventListener("click", () => {
-          firstKey = key;
-          root.querySelectorAll<HTMLButtonElement>(".day-chip").forEach((chip) => chip.setAttribute("aria-pressed", "false"));
-          btn.setAttribute("aria-pressed", "true");
-          renderSlots(key);
-        });
-        weekStrip.append(btn);
-      }
-      renderSlots(firstKey);
+      picker.update({ loading: false, counts, todayKey: todayKey(), maxKey: addDaysToKey(todayKey(), windowDays + 1) });
+      renderSlots();
+      return true;
     } catch {
+      loading = false;
+      failed = true;
+      picker.update({ loading: false });
       revealFallback();
-      weekLabel.textContent = "Calendar";
-      const p = document.createElement("p");
-      p.className = "loading-line";
-      p.textContent = "We couldn't reach the calendar. Write to info@flowpoint.sbs.";
-      slotArea.textContent = "";
-      slotArea.append(p);
+      renderSlots();
+      return false;
     }
+  };
+
+  function ensureRange(targetKey: string): Promise<void> {
+    chain = chain.then(async () => {
+      const cap = targetKey < maxOwnerKey() ? targetKey : maxOwnerKey();
+      while (loadedTo < cap) {
+        const from = loadedTo ? addDaysToKey(loadedTo, 1) : ownerToday();
+        const limit = addDaysToKey(from, 30);
+        const to = limit < cap ? limit : cap;
+        const ok = await fetchChunk(from, to);
+        if (!ok) break;
+      }
+    });
+    return chain;
+  }
+
+  const load = (): void => {
+    if (started) return;
+    started = true;
+    slowTimer = window.setTimeout(revealFallback, 8000);
+    picker.update({ loading: true });
+    renderSlots();
+    void ensureRange(maxOwnerKey());
   };
 
   // Lazy-load: only fetch when the calendar is near the viewport.
@@ -426,7 +481,7 @@ function initHomeCalendar(): void {
     (entries) => {
       if (entries.some((e) => e.isIntersecting)) {
         observer.disconnect();
-        void load();
+        load();
       }
     },
     { rootMargin: "300px" },

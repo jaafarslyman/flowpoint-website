@@ -30,3 +30,6 @@ dist/
 /build/
 /sites-dist/
 /.wrangler/
+.chromedeps/
+.tmp-photos/
+.tmp-media/

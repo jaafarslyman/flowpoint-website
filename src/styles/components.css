@@ -128,7 +128,8 @@
 .mobile-menu {
   position: fixed;
   inset: var(--header-h) 0 0 0;
-  z-index: 45;
+  /* Above the sticky header (50) and the mobile CTA bar (60) so nothing clips it. */
+  z-index: 70;
   background: var(--ink);
   color: var(--bone);
   padding: var(--space-4) var(--gutter);
@@ -169,6 +170,12 @@
 }
 .menu-open {
   overflow: hidden;
+}
+/* One Close and one Book a call while the sheet is open: the header toggle is the
+   Close, the sheet holds the CTA. */
+body.menu-open .header-cta,
+body.menu-open .mobile-menu-top {
+  display: none;
 }
 .mobile-menu--open {
   display: block;

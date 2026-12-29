@@ -4,7 +4,8 @@
 .hero {
   background: var(--ink);
   color: var(--bone);
-  padding: var(--section-pad) 0;
+  /* Part 3: the whole hero, including the lane desk, stays inside 900px on desktop. */
+  padding: clamp(2.5rem, 6vh, 5rem) 0;
   overflow: clip;
 }
 .hero-grid {
@@ -76,8 +77,9 @@
 .desk--lanes .lane-title {
   font-size: 0.95rem;
 }
+/* Part 3: lane boxes shrink to their content. */
 .desk--lanes .lane-items {
-  min-height: 220px;
+  min-height: 0;
 }
 .desk--lanes .feed-item {
   font-size: 0.9375rem;
@@ -94,11 +96,25 @@
 }
 .desk-lanes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(190px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
+/* "New" tag chip on the New-lane request card. */
+.feed-item .feed-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 1px 7px;
+  font-size: 0.8125rem;
+  border-radius: 999px;
+  background: var(--signal);
+  color: #fff;
+  font-family: var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
 .lane {
-  min-width: 190px;
+  min-width: 0;
   background: rgba(243, 239, 231, 0.05);
   border: 1px solid rgba(243, 239, 231, 0.08);
   border-radius: var(--radius-sm);
@@ -493,12 +509,19 @@
   max-width: 55ch;
 }
 
-/* Home booking + FAQ */
+/* Home booking + FAQ. Desktop: calendar left, "What happens on the call" right (same as /book). */
 .home-book-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   max-width: 720px;
+}
+@media (min-width: 961px) {
+  .home-book-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+    max-width: none;
+    align-items: start;
+  }
 }
 .home-faq {
   max-width: 720px;
@@ -551,8 +574,16 @@
   .hero-copy {
     gap: 1rem;
   }
+  /* Part 3: the h1 uses the full container width at 36px and stays inside 4 lines. */
   .hero-title {
     margin-bottom: 0;
+    max-width: none;
+    font-size: 2.25rem;
+    line-height: 1.12;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
   }
   .hero-sub {
     font-size: 1rem;
@@ -606,57 +637,60 @@
     min-height: 62vh;
   }
 }
+/* Part 3 how-it-works: left card (counter + name + sentence) + pills, right column with
+   one real product screen per step. Mobile: stacked steps, each with its screen. */
 .how-copy .h2 {
   margin-bottom: var(--space-3);
 }
-.how-steps {
-  list-style: none;
-  display: grid;
-  gap: var(--space-2);
-}
-.how-step {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
+.how-card {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: var(--space-3);
   box-shadow: var(--shadow-sm);
+  min-height: 150px;
 }
-.how-step-visual {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 60px;
-  border-radius: var(--radius-sm);
-  background: var(--bone);
-  color: var(--ink);
+.how-card-count {
+  margin: 0 0 0.4rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-60);
 }
-.how-step h3 {
+.how-card-name {
   font-family: var(--serif);
   font-weight: 400;
   font-size: var(--h3);
   line-height: 1.1;
-  margin-bottom: 0.25rem;
+  margin: 0 0 0.4rem;
 }
-.how-step p {
+.how-card-text {
+  margin: 0;
   color: var(--ink-75);
   font-size: 1rem;
   line-height: 1.5;
-  max-width: 36ch;
+  max-width: 40ch;
 }
-/* Pinned story on desktop: one step at a time in the same spot. */
-.is-story .how-steps {
-  position: relative;
-  min-height: 230px;
+.how-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: var(--space-3);
 }
-.is-story .how-step {
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 100%;
-  min-height: 190px;
+.how-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  background: var(--bone);
+}
+.how-pill.is-on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bone);
 }
 .how-visual {
   min-width: 0;
@@ -667,53 +701,64 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
-  padding: var(--space-4);
+  padding: var(--space-3);
 }
-.how-visual-label {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--ink-60);
-  margin-bottom: var(--space-2);
+.how-shot {
+  display: none;
 }
-.how-flow {
-  width: 100%;
-  height: auto;
-  color: var(--ink);
+.how-shot.is-on {
+  display: block;
 }
-.how-flow-line {
-  stroke-dasharray: 460;
-  stroke-dashoffset: 0;
-  stroke: var(--ink-45);
+/* Mobile stack: one step per screen, no pinning. */
+.how-steps--mobile {
+  list-style: none;
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
 }
-.how-flow-point {
-  fill: rgba(255, 75, 31, 0.14);
-  stroke: var(--signal);
-}
-.how-visual-words {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: var(--space-3);
-}
-.how-visual-words span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0.3rem 0.85rem;
+.how-step {
+  background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 0.9375rem;
-  background: var(--bone);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-sm);
 }
-.how-visual-words span:last-child {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bone);
+.how-step-count {
+  margin: 0 0 0.35rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-60);
 }
-.how-visual-stamp {
-  position: absolute;
-  right: var(--space-3);
-  top: -18px;
+.how-step h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: var(--h3);
+  line-height: 1.1;
+  margin: 0 0 0.35rem;
+}
+.how-step p {
+  margin: 0;
+  color: var(--ink-75);
+  font-size: 1rem;
+  line-height: 1.5;
+  max-width: 44ch;
+}
+.how-step-shot {
+  margin: var(--space-3) 0 0;
+}
+@media (min-width: 901px) {
+  .how-steps--mobile {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .how-card,
+  .how-pills,
+  .how-visual {
+    display: none;
+  }
 }
 
 /* Sign-off: copy left, approval-log visual right. */
@@ -841,9 +886,6 @@
   font-size: var(--text-lg);
   max-width: 46ch;
   color: var(--bone);
-}
-.home-book-grid {
-  max-width: 720px;
 }
 .home-faq {
   max-width: 760px;

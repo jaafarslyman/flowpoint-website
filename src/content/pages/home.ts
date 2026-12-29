@@ -19,6 +19,7 @@ export const HOME_COPY = {
       { name: "Chases", text: "Missing holder, job or wording: it asks in your voice." },
       { name: "Drafts", text: "Replies come from your documents, with sources shown." },
       { name: "Routes", text: "Coverage questions and claims go to a person, with context." },
+      { name: "Approved", text: "A person approves the draft, and the log records every step." },
     ],
   },
   desk: {

@@ -1,30 +1,72 @@
 import { FAQ, PACKAGES } from "../content/site.ts";
 import { HOME_COPY } from "../content/pages/home.ts";
 import { layout, organizationLd, websiteLd } from "../templates/layout.ts";
+import { DEMO_VIDEO, heroPicture, screenPicture, stamp3dBlock } from "../templates/media.ts";
 import { esc, faqAccordion, stamp } from "../templates/ui.ts";
 
 const c = HOME_COPY;
 
-/** Small line visual for each step of the scroll-story. */
-function stepVisual(index: number): string {
-  const shapes = [
-    '<rect x="8" y="6" width="30" height="40" rx="4"/><path d="M15 16h16M15 24h16M15 32h10"/>',
-    '<circle cx="23" cy="23" r="14"/><path d="M23 15v9l6 4"/><path d="M40 12l4-4M44 28h5"/>',
-    '<path d="M10 12h28v22H22l-8 8V34h-4z"/><path d="M17 21h14M17 27h9"/>',
-    '<path d="M8 23h28M30 13l12 10-12 10"/>',
-  ];
-  return `<span class="how-step-visual" aria-hidden="true"><svg viewBox="0 0 54 48" width="54" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes[index % shapes.length]}</svg></span>`;
+function heroDevices(): string {
+  // Part 3: one composited image. The laptop, the phone and their SVG frames share one
+  // light and one shadow, so they never drift apart at a different width.
+  return `<div class="hero-stage">${heroPicture()}</div>`;
 }
 
-function howItems() {
+function videoSection(): string {
+  return `<section class="section section--paper video-section" id="see-the-desk" aria-labelledby="video-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <h2 class="h2" id="video-title">See the desk run.</h2>
+      <p class="section-sub">A ${DEMO_VIDEO.seconds}-second walkthrough of one sample certificate request. <span class="video-tag-inline">Sample data</span></p>
+    </div>
+    <div class="video-wrap" data-video-root data-reveal>
+      <div class="video-frame">
+        <video data-demo-video playsinline preload="metadata" controls controlsList="nodownload" disablepictureinpicture poster="${DEMO_VIDEO.poster}" width="1920" height="1080" aria-label="Walkthrough of the FlowPoint desk with a voice-over. Sample data.">
+          <source data-src="${DEMO_VIDEO.mp4}" type="video/mp4">
+          <source data-src="${DEMO_VIDEO.mp4Mobile}" data-mobile type="video/mp4">
+          <source data-src="${DEMO_VIDEO.webm}" type="video/webm">
+          <track kind="captions" srclang="en" label="English" src="${DEMO_VIDEO.captions}">
+        </video>
+        <button class="video-play" type="button" data-video-play><span class="video-play-icon" aria-hidden="true">▶</span> Play the ${DEMO_VIDEO.seconds}-second walkthrough</button>
+      </div>
+      <p class="video-note">AI-generated voice. Sample data.</p>
+    </div>
+  </div>
+</section>`;
+}
+
+/** Part 3: one real product screen per step of the story. Reads=inbox, Chases=the request
+ * with the limits to confirm highlighted, Drafts=the draft with cited sources, Routes=the
+ * coverage question routed to a person, Approved=the approved draft and the log. */
+const HOW_SHOTS = ["inbox", "certificate", "draft", "route", "approved"] as const;
+
+function howDesktop() {
+  return `<div class="how-copy">
+        <h2 class="h2" id="how-title">${esc(c.how.heading)}</h2>
+        <div class="how-card" data-how-card>
+          <p class="how-card-count mono-num" data-how-count>Step 1 of 5</p>
+          <h3 class="how-card-name" data-how-name>${esc(c.how.items[0].name)}</h3>
+          <p class="how-card-text" data-how-text>${esc(c.how.items[0].text)}</p>
+        </div>
+        <div class="how-pills" data-how-pills aria-hidden="true">
+          ${c.how.items.map((item, i) => `<span class="how-pill${i === 0 ? " is-on" : ""}" data-how-pill="${i}">${esc(item.name)}</span>`).join("")}
+        </div>
+      </div>
+      <div class="how-visual" aria-hidden="true">
+        <div class="how-visual-panel">
+          ${HOW_SHOTS.map((kind, i) => `<div class="how-shot${i === 0 ? " is-on" : ""}" data-how-shot="${i}">${screenPicture(kind, "card", { sizes: "(min-width: 901px) 44vw" })}</div>`).join("")}
+        </div>
+      </div>`;
+}
+
+function howMobile() {
   return c.how.items
     .map(
       (item, i) => `<li class="how-step" data-how-step>
-        ${stepVisual(i)}
-        <div class="how-step-text">
-          <h3>${esc(item.name)}</h3>
-          <p>${esc(item.text)}</p>
-        </div>
+        <p class="how-step-count mono-num">Step ${i + 1} of 5</p>
+        <h3>${esc(item.name)}</h3>
+        <p>${esc(item.text)}</p>
+        <figure class="how-step-shot">${screenPicture(HOW_SHOTS[i], "card", { sizes: "92vw" })}</figure>
       </li>`,
     )
     .join("");
@@ -72,23 +114,7 @@ export function renderHome(): string {
       <p class="hero-note">${esc(c.hero.note)}</p>
     </div>
     <div class="hero-visual">
-      <div class="desk desk--compact" aria-hidden="true">
-        <div class="desk-card">
-          <p class="desk-card-label">Inbound</p>
-          <p class="desk-card-title">Northgate Mechanical</p>
-          <p class="desk-card-body">Certificate needed by five. Additional insured wording attached.</p>
-        </div>
-        <div class="desk-arrow" aria-hidden="true"></div>
-        <div class="desk-card desk-card--draft">
-          <p class="desk-card-label">Drafted reply</p>
-          <p class="desk-card-title">Draft ready</p>
-          <p class="desk-card-body">Certificate for the 44 Mill Road job. Standard wording. Ready for your approval.</p>
-        </div>
-        <div class="desk-approved">
-          <p class="desk-approved-note">A person approved it.</p>
-          ${stamp("stamp--compact")}
-        </div>
-      </div>
+      ${heroDevices()}
       <div class="desk desk--lanes" data-desk>
         <div class="desk-lanes" data-desk-lanes>${deskLanes()}</div>
         <p class="desk-caption">Desk sample data. Sample requests are fictional.</p>
@@ -100,25 +126,8 @@ export function renderHome(): string {
 <section class="section section--paper how-story" aria-labelledby="how-title" data-how-story>
   <div class="container">
     <div class="how-pin" data-how-pin>
-      <div class="how-copy">
-        <h2 class="h2" id="how-title">${esc(c.how.heading)}</h2>
-        <ol class="how-steps" data-how-steps>${howItems()}</ol>
-      </div>
-      <div class="how-visual" aria-hidden="true">
-        <div class="how-visual-panel">
-          <p class="how-visual-label">Inbox desk</p>
-          <svg class="how-flow" viewBox="0 0 360 180" width="360" height="180" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path class="how-flow-line" d="M22 90 C 80 90, 90 40, 150 40 S 240 140, 300 140"/>
-            <circle cx="22" cy="90" r="8"/>
-            <circle cx="150" cy="40" r="8"/>
-            <circle cx="300" cy="140" r="8"/>
-            <path d="M20 24h44M20 34h30"/>
-            <circle class="how-flow-point" cx="150" cy="40" r="14"/>
-          </svg>
-          <div class="how-visual-words"><span>Reads</span><span>Chases</span><span>Drafts</span><span>Routes</span><span>Approved</span></div>
-          <div class="how-visual-stamp">${stamp("stamp--size-sm stamp--static")}</div>
-        </div>
-      </div>
+      ${howDesktop()}
+      <ol class="how-steps how-steps--mobile" data-how-steps>${howMobile()}</ol>
     </div>
   </div>
 </section>
@@ -164,6 +173,8 @@ export function renderHome(): string {
   </div>
 </section>
 
+${videoSection()}
+
 <section class="section section--ink" aria-labelledby="signoff-title">
   <div class="container signoff-grid">
     <div class="signoff-copy" data-reveal>
@@ -173,14 +184,9 @@ export function renderHome(): string {
       </ul>
       <p><a class="text-link" href="/trust/">${esc(c.signoff.link)}</a></p>
     </div>
-    <div class="signoff-visual" aria-hidden="true" data-reveal>
-      <div class="signoff-card">
-        <p class="signoff-card-label">Approval log · sample data</p>
-        <div class="signoff-row"><span>Certificate · Northgate</span><span class="signoff-ok">Approved</span></div>
-        <div class="signoff-row"><span>Missing wording · Cedar</span><span class="signoff-wait">Waiting</span></div>
-        <div class="signoff-row"><span>Coverage question</span><span class="signoff-person">Person</span></div>
-        <div class="signoff-card-stamp">${stamp("stamp--size-sm stamp--static")}</div>
-      </div>
+    <div class="signoff-visual" data-reveal>
+      ${stamp3dBlock("stamp3d--home")}
+      <p class="signoff-note">Sample certificate. Scroll here, hover or tap to press the stamp. The stamp is a picture of sign-off: in the desk, a person clicks Approve.</p>
     </div>
   </div>
 </section>
@@ -201,8 +207,8 @@ export function renderHome(): string {
   <div class="container">
     <div class="tool-strip" data-reveal>
       <div class="tool-strip-visual" aria-hidden="true">
-        <span class="tool-strip-num mono-num">4.33</span>
-        <span class="tool-strip-cap">weeks a month · sample</span>
+        <span class="tool-strip-num mono-num">9</span>
+        <span class="tool-strip-cap">steps · about 2 minutes</span>
       </div>
       <div class="tool-strip-copy">
         <p id="strip-title">${esc(c.strip.text)}</p>
@@ -221,17 +227,28 @@ export function renderHome(): string {
     <div class="home-book-grid" data-reveal>
       <p class="booking-fallback" data-booking-fallback hidden>Calendar not loading? Write to <a class="text-link" href="mailto:info@flowpoint.sbs">info@flowpoint.sbs</a> and we will book it by hand.</p>
       <div class="calendar" data-home-calendar>
-        <div class="calendar-head">
-          <p class="week-label" data-week-label aria-live="polite">Loading...</p>
+        <div class="dp-mount" data-datepicker-mount></div>
+        <div class="slot-head" data-slot-head hidden>
+          <p class="slot-summary"><span data-slot-summary></span><span class="slot-zone"> · times in <span class="tz-name" data-tz-label></span></span></p>
         </div>
-        <div class="week-strip" role="group" aria-label="Choose a day" data-week-strip></div>
         <div class="slot-area" aria-live="polite" data-slot-area>
           <p class="loading-line mono">Checking the calendar...</p>
         </div>
-        <p class="booking-actions booking-actions--pick">
+        <div class="booking-actions booking-actions--pick">
           <a class="btn btn--primary" href="/book/">Continue on the booking page</a>
-        </p>
+        </div>
       </div>
+      <aside class="booking-side" aria-label="What happens on the call">
+        <div class="call-panel">
+          <p class="side-label">What happens on the call</p>
+          <p class="call-panel-lead">Bring one mailbox. We read it together, then say what we would take off your desk.</p>
+          <ul class="call-panel-list">
+            <li>Thirty minutes. No slides.</li>
+            <li>You ask what you want. We answer plainly.</li>
+            <li>You leave with a clear next step, or a clear no.</li>
+          </ul>
+        </div>
+      </aside>
     </div>
   </div>
 </section>

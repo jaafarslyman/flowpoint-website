@@ -173,6 +173,13 @@ export function formatShortTz(tz: string, date: Date | number = Date.now()): str
   return name ?? tz;
 }
 
+/** Zone name for "Times shown in ...". Adds the short form in parentheses only when it
+ * differs from the zone name, so "UTC" never renders as "UTC (UTC)". */
+export function tzDisplay(tz: string, date: Date | number = Date.now()): string {
+  const short = formatShortTz(tz, date);
+  return short === tz ? tz : `${tz} (${short})`;
+}
+
 export function formatUtc(date: Date | number): string {
   const d = new Date(date);
   const y = d.getUTCFullYear();

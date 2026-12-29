@@ -1,9 +1,16 @@
 import { FAQ, PACKAGES } from "../content/site.ts";
 import { PACKAGES_COPY } from "../content/pages/packages.ts";
 import { layout } from "../templates/layout.ts";
+import { screenPicture, type ScreenKind } from "../templates/media.ts";
 import { esc } from "../templates/ui.ts";
 
 const c = PACKAGES_COPY;
+// One desk screen per tier showing what the tier includes, in PACKAGES order.
+const TIER_SCREENS: { kind: ScreenKind; caption: string }[] = [
+  { kind: "certificate", caption: "Certificate Desk: a certificate request with extracted fields and limits to confirm. Sample data." },
+  { kind: "inbox", caption: "Service Inbox: the whole service inbox, triaged and labelled. Sample data." },
+  { kind: "memory", caption: "Agency Operations: client memory with preferred contact and standing instructions. Sample data." },
+];
 
 export function renderPackages(): string {
   const blocks = PACKAGES.map(
@@ -13,6 +20,10 @@ export function renderPackages(): string {
         <p class="package-block-price">${esc(p.price)}</p>
       </header>
       <p class="package-block-line">${esc(p.line)}</p>
+      <figure class="package-shot">
+        <div class="tilt-frame">${screenPicture(TIER_SCREENS[i % TIER_SCREENS.length].kind, "card", { sizes: "(min-width: 1240px) 600px, 92vw" })}</div>
+        <figcaption>${esc(TIER_SCREENS[i % TIER_SCREENS.length].caption)}</figcaption>
+      </figure>
       <div class="package-block-body">
         <div>
           <h3 class="side-label">Includes</h3>

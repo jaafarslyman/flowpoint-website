@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Here is one sample certificate request. It arrives by email.
+
+00:00:05.500 --> 00:00:12.900
+FlowPoint reads it, finds the missing fields, and drafts a reply with its sources shown.
+
+00:00:12.900 --> 00:00:16.200
+A person checks the draft and clicks Approve. Nothing is sent without that approval.
+
+00:00:16.200 --> 00:00:22.160
+The log records every step, and who approved it. All names, policies, and numbers in this video are sample data.

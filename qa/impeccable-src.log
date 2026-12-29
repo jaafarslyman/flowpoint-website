@@ -1,0 +1,24 @@
+
+53 files scanned with regex matching only (.css, .ts).
+Rules that need a parsed page (tiny-text, low-contrast and other element rules) did not run on them; findings are an undercount, not a clean bill of health.
+For the full check, scan the running dev server (npx impeccable detect http://localhost:PORT) or a static site's built .html.
+
+/workspace/chats/ad09ed0f28c4313560fcc252/src/shared/emails.ts (imported by confirmed.ts)
+  line 85: [overused-font] font-family:Arial
+    → Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.
+  line 299: [overused-font] font-family:Arial
+    → Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.
+
+/workspace/chats/ad09ed0f28c4313560fcc252/src/styles/pages.css (imported by main.css)
+  line 83: [side-tab] border-left: 3px solid var(--ink-45)
+    → A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.
+
+/workspace/chats/ad09ed0f28c4313560fcc252/src/styles/tokens.css (imported by main.css)
+  line 4: [overused-font] font-family: "Instrument Serif
+    → Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.
+  line 11: [overused-font] font-family: "Instrument Serif
+    → Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.
+  line 18: [overused-font] font-family: "Instrument Sans
+    → Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.
+
+6 anti-patterns found.

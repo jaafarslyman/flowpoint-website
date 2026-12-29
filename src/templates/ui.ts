@@ -3,6 +3,7 @@ import {
   DISCLAIMER,
   FOOTER_COLUMNS,
   LEGAL_ENTITY,
+  MOBILE_NAV_ITEMS,
   NAV_ITEMS,
 } from "../content/site.ts";
 
@@ -68,9 +69,25 @@ export function header(path: string): string {
         isActive(path, item.href) ? ' aria-current="page"' : ""
       }>${esc(item.label)}</a></li>`,
   ).join("");
-  const mobileLinks = NAV_ITEMS.map(
+  const mobileLinks = MOBILE_NAV_ITEMS.map(
     (item) => `<li><a class="mobile-link" href="${item.href}"${isActive(path, item.href) ? ' aria-current="page"' : ""}>${esc(item.label)}</a></li>`,
   ).join("");
+  // The menu is rendered OUTSIDE <header>: the header's backdrop-filter would become the
+  // containing block for this position: fixed panel and collapse it to header height.
+  const mobileMenu = `<div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
+    <div class="mobile-menu-top">
+      <button class="menu-close" type="button" data-menu-close>Close</button>
+    </div>
+    <nav aria-label="Mobile">
+      <ul class="mobile-links">
+        ${mobileLinks}
+        <li><button class="mobile-link mobile-link--sub mobile-search" type="button" data-palette-open>Search</button></li>
+      </ul>
+    </nav>
+    <div class="mobile-menu-cta">
+      <a class="btn btn--primary" href="/book/">Book a call</a>
+    </div>
+  </div>`;
   return `<a class="skip-link" href="#main">Skip to content</a>
 <div class="progress-bar" aria-hidden="true"><span data-progress></span></div>
 <header class="site-header" data-header>
@@ -87,22 +104,7 @@ export function header(path: string): string {
       </button>
     </div>
   </div>
-  <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
-    <div class="mobile-menu-top">
-      <button class="menu-close" type="button" data-menu-close>Close</button>
-    </div>
-    <nav aria-label="Mobile">
-      <ul class="mobile-links">
-        ${mobileLinks}
-        <li><a class="mobile-link mobile-link--sub" href="/workload-check/">Measure your workload</a></li>
-        <li><button class="mobile-link mobile-link--sub mobile-search" type="button" data-palette-open>Search</button></li>
-      </ul>
-    </nav>
-    <div class="mobile-menu-cta">
-      <a class="btn btn--primary" href="/book/">Book a call</a>
-    </div>
-  </div>
-</header>`;
+</header>${mobileMenu}`;
 }
 
 export function footer(): string {

@@ -697,3 +697,46 @@
     margin-bottom: -0.5rem;
   }
 }
+
+/* ---------- Date picker in the booking cards (Part 4) ---------- */
+.dp-mount {
+  padding: 16px;
+}
+.slot-head {
+  padding: 0 16px 4px;
+}
+.slot-summary {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.slot-summary [data-slot-summary] {
+  font-weight: 600;
+}
+.slot-zone {
+  color: var(--ink-60);
+}
+.slot-head .tz-wrap {
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+.calendar > .slot-area {
+  padding-top: 12px;
+}
+.calendar > .slot-area:empty {
+  display: none;
+}
+.home-book-grid .booking-actions--pick {
+  padding: 16px;
+}
+@media (max-width: 720px) {
+  .page-book .booking-panel[data-step-panel="1"] .booking-actions--pick {
+    padding: 16px;
+    margin-inline: 0;
+    margin-bottom: 0;
+  }
+}
+/* The date popover must be able to extend past the calendar card. */
+.calendar {
+  overflow: visible;
+}

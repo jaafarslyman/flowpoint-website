@@ -1,0 +1,15 @@
+{
+  "name": "FlowPoint AI",
+  "short_name": "FlowPoint",
+  "description": "The inbox desk for independent commercial brokerages.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#FBF9F4",
+  "theme_color": "#0A0B0D",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/favicon-16.png", "sizes": "16x16", "type": "image/png" },
+    { "src": "/favicon-32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

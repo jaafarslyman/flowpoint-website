@@ -1,0 +1,92 @@
+[
+  {
+    "state": "desktop closed",
+    "scope": "[data-booking-calendar]",
+    "passes": 17,
+    "incomplete": [],
+    "violations": []
+  },
+  {
+    "state": "desktop open",
+    "scope": "[data-booking-calendar]",
+    "passes": 27,
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": 1
+      }
+    ],
+    "violations": []
+  },
+  {
+    "state": "desktop open, focus on day",
+    "scope": "[data-booking-calendar]",
+    "passes": 27,
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": 1
+      }
+    ],
+    "violations": []
+  },
+  {
+    "state": "desktop typed-invalid",
+    "scope": "[data-booking-calendar]",
+    "passes": 19,
+    "incomplete": [],
+    "violations": []
+  },
+  {
+    "state": "desktop date chosen with slots",
+    "scope": "[data-booking-calendar]",
+    "passes": 19,
+    "incomplete": [],
+    "violations": []
+  },
+  {
+    "state": "desktop no-openings with next available",
+    "scope": "[data-booking-calendar]",
+    "passes": 27,
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": 1
+      }
+    ],
+    "violations": []
+  },
+  {
+    "state": "desktop loading skeleton",
+    "scope": "[data-booking-calendar]",
+    "passes": 25,
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": 1
+      }
+    ],
+    "violations": []
+  },
+  {
+    "state": "mobile closed",
+    "scope": "[data-booking-calendar]",
+    "passes": 16,
+    "incomplete": [],
+    "violations": []
+  },
+  {
+    "state": "mobile sheet open",
+    "scope": ".fpdp-sheet",
+    "passes": 23,
+    "incomplete": [],
+    "violations": []
+  },
+  {
+    "state": "mobile sheet with selected day",
+    "scope": ".fpdp-sheet",
+    "passes": 23,
+    "incomplete": [],
+    "violations": []
+  }
+]

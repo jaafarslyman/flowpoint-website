@@ -1,8 +1,24 @@
 import { PRODUCT_COPY } from "../content/pages/product.ts";
 import { layout } from "../templates/layout.ts";
+import { screenPicture, type ScreenKind } from "../templates/media.ts";
 import { esc, stamp } from "../templates/ui.ts";
 
 const c = PRODUCT_COPY;
+// One delivered desk screen per verb, in the order of the "What it does" items.
+const VERB_SCREENS: { kind: ScreenKind; caption: string }[] = [
+  { kind: "inbox", caption: "Reads: the service inbox, with requests sorted and labelled. Sample data." },
+  { kind: "certificate", caption: "Chases: a certificate request with the extracted fields and the limits to confirm. Sample data." },
+  { kind: "draft", caption: "Drafts: a reply with two cited sources and an Approve button. Sample data." },
+  { kind: "activity", caption: "Routes: the activity log shows every step and who it went to. Sample data." },
+];
+
+// Part 3: the matching screen at the top of each named section. Alternates sides on desktop.
+const SECTION_SHOTS: Record<string, { kind: ScreenKind; caption: string }> = {
+  "what-comes-in": { kind: "inbox", caption: "What comes in: the service inbox, sorted and labelled. Sample data." },
+  "what-it-does": { kind: "draft", caption: "What it does: a draft reply with two cited sources. Sample data." },
+  "what-it-remembers": { kind: "memory", caption: "What it remembers: the client memory panel. Sample data." },
+  "what-it-logs": { kind: "activity", caption: "What it logs: the activity log, every step and who approved. Sample data." },
+};
 
 function verbIcon(index: number): string {
   const shapes = [
@@ -45,13 +61,18 @@ export function renderProduct(): string {
     .map((section, sectionIndex) => {
       if ("items" in section && section.items) {
         const items = section.items
-          .map(
-            (item, i) => `<article class="verb-card" data-reveal>
+          .map((item, i) => {
+            const shot = VERB_SCREENS[i % VERB_SCREENS.length];
+            return `<article class="verb-card" data-reveal>
             ${verbIcon(i)}
             <h3 class="verb-card-name">${esc(item.name)}</h3>
             <p class="verb-card-text">${esc(item.text)}</p>
-          </article>`,
-          )
+            <figure class="verb-card-shot">
+              <div class="tilt-frame">${screenPicture(shot.kind, "card", { sizes: "(min-width: 901px) 430px, 92vw" })}</div>
+              <figcaption>${esc(shot.caption)}</figcaption>
+            </figure>
+          </article>`;
+          })
           .join("");
         return `<section class="prose-section prose-section--verbs" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title">
           <div class="prose-head" data-reveal>
@@ -61,11 +82,20 @@ export function renderProduct(): string {
         </section>${ctaBand("product-cta-1")}`;
       }
       const body = "body" in section ? section.body : "";
-      return `<section class="prose-section${sectionIndex === 0 ? " prose-section--first" : ""}" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title">
-        <div class="prose-head" data-reveal>
+      const shot = SECTION_SHOTS[section.id];
+      const flip = sectionIndex % 2 === 1 ? " prose-section--flip" : "";
+      const figure = shot
+        ? `<figure class="prose-shot" data-reveal>
+            <div class="tilt-frame">${screenPicture(shot.kind, "card", { sizes: "(min-width: 901px) 46vw, 92vw" })}</div>
+            <figcaption>${esc(shot.caption)}</figcaption>
+          </figure>`
+        : "";
+      return `<section class="prose-section prose-section--split${sectionIndex === 0 ? " prose-section--first" : ""}${flip}" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title">
+        <div class="prose-copy" data-reveal>
           <h2 class="h2" id="${esc(section.id)}-title">${esc(section.heading)}</h2>
+          <p class="body-large">${esc(body)}</p>
         </div>
-        <p class="body-large" data-reveal>${esc(body)}</p>
+        ${figure}
       </section>`;
     })
     .join("");

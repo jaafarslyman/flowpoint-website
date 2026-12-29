@@ -1,0 +1,121 @@
+=== 1. vercel.app in tracked files (git grep) ===
+TODO.md:34:- [ ] TODO(owner) The old external deployment is still live at certifiedworkloadchecker.vercel.app. Take it down, or redirect it to https://flowpoint.sbs/workload-check/ after launch, so the old address cannot collect submissions outside this site's consent, retention and unsubscribe rules.
+
+=== 2. vercel.app in generated pages and dist/ ===
+(count: 0 files in dist)
+
+=== 3. target=_blank / opens in a new tab ===
+src+public+worker+mock+tests: 0
+dist html: 0
+
+=== 4. external href/src in built HTML ===
+      1 href="https://flowpoint.sbs/"
+      2 href="https://flowpoint.sbs/404/"
+      1 href="https://flowpoint.sbs/_kit/"
+      1 href="https://flowpoint.sbs/about/"
+      1 href="https://flowpoint.sbs/book/"
+(count: 18)
+
+=== 5. canonical / og:url per built page ===
+dist/404.html                              https://flowpoint.sbs/404/
+dist/404/index.html                        https://flowpoint.sbs/404/
+dist/_kit/index.html                       https://flowpoint.sbs/_kit/
+dist/about/index.html                      https://flowpoint.sbs/about/
+dist/book/confirmed/index.html             https://flowpoint.sbs/book/confirmed/
+dist/book/index.html                       https://flowpoint.sbs/book/
+dist/book/manage/index.html                https://flowpoint.sbs/book/manage/
+dist/colophon/index.html                   https://flowpoint.sbs/colophon/
+dist/contact/index.html                    https://flowpoint.sbs/contact/
+dist/faq/index.html                        https://flowpoint.sbs/faq/
+dist/index.html                            https://flowpoint.sbs/
+dist/packages/index.html                   https://flowpoint.sbs/packages/
+dist/privacy/index.html                    https://flowpoint.sbs/privacy/
+dist/product/index.html                    https://flowpoint.sbs/product/
+dist/terms/index.html                      https://flowpoint.sbs/terms/
+dist/trust/index.html                      https://flowpoint.sbs/trust/
+dist/unsubscribe/index.html                https://flowpoint.sbs/unsubscribe/
+dist/workload-check/index.html             https://flowpoint.sbs/workload-check/
+
+=== 6. sitemap workload-check line ===
+  <url><loc>https://flowpoint.sbs/workload-check/</loc></url>
+
+=== 7. A1: body children & stamp position per built page ===
+dist/404.html                              first=<body class="page-404" data-page="/404/"> signoff@10145 header@2594 AFTER-HEADER
+dist/404/index.html                        first=<body class="page-404" data-page="/404/"> signoff@10145 header@2594 AFTER-HEADER
+dist/_kit/index.html                       first=<body class="page-kit" data-page="/_kit/"> signoff@12979 header@2600 AFTER-HEADER
+dist/about/index.html                      first=<body class="page-about" data-page="/about/"> signoff@11435 header@2820 AFTER-HEADER
+dist/book/confirmed/index.html             first=<body class="page-confirmed" data-page="/book/confirmed/"> signoff@10827 header@2896 AFTER-HEADER
+dist/book/index.html                       first=<body class="page-book" data-page="/book/"> signoff@18556 header@2918 AFTER-HEADER
+dist/book/manage/index.html                first=<body class="page-manage" data-page="/book/manage/"> signoff@10193 header@2687 AFTER-HEADER
+dist/colophon/index.html                   first=<body class="page-colophon" data-page="/colophon/"> signoff@13672 header@2844 AFTER-HEADER
+dist/contact/index.html                    first=<body class="page-contact" data-page="/contact/"> signoff@13439 header@2809 AFTER-HEADER
+dist/faq/index.html                        first=<body class="page-faq" data-page="/faq/"> signoff@21346 header@6082 AFTER-HEADER
+dist/index.html                            first=<body class="page-home" data-page="/"> signoff@33593 header@3258 AFTER-HEADER
+dist/packages/index.html                   first=<body class="page-packages" data-page="/packages/"> signoff@17961 header@2921 AFTER-HEADER
+dist/privacy/index.html                    first=<body class="page-legal page-privacy" data-page="/privacy/"> signoff@20101 header@2794 AFTER-HEADER
+dist/product/index.html                    first=<body class="page-product" data-page="/product/"> signoff@13975 header@2822 AFTER-HEADER
+dist/terms/index.html                      first=<body class="page-legal page-terms" data-page="/terms/"> signoff@20119 header@2792 AFTER-HEADER
+dist/trust/index.html                      first=<body class="page-trust" data-page="/trust/"> signoff@13613 header@2837 AFTER-HEADER
+dist/unsubscribe/index.html                first=<body class="page-unsubscribe" data-page="/unsubscribe/"> signoff@11589 header@2797 AFTER-HEADER
+dist/workload-check/index.html             first=<body class="page-workload" data-page="/workload-check/"> signoff@31748 header@3141 AFTER-HEADER
+
+=== 8. JSON-LD per built page ===
+dist/404.html                              1 block(s): Organization,Person
+dist/404/index.html                        1 block(s): Organization,Person
+dist/_kit/index.html                       1 block(s): Organization,Person
+dist/about/index.html                      1 block(s): Organization,Person
+dist/book/confirmed/index.html             1 block(s): Organization,Person
+dist/book/index.html                       1 block(s): Organization,Person
+dist/book/manage/index.html                1 block(s): Organization,Person
+dist/colophon/index.html                   1 block(s): Organization,Person
+dist/contact/index.html                    1 block(s): Organization,Person
+dist/faq/index.html                        2 block(s): Organization,Person,FAQPage,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer,Question,Answer
+dist/index.html                            2 block(s): Organization,Person,WebSite,Organization
+dist/packages/index.html                   1 block(s): Organization,Person
+dist/privacy/index.html                    1 block(s): Organization,Person
+dist/product/index.html                    1 block(s): Organization,Person
+dist/terms/index.html                      1 block(s): Organization,Person
+dist/trust/index.html                      1 block(s): Organization,Person
+dist/unsubscribe/index.html                1 block(s): Organization,Person
+dist/workload-check/index.html             1 block(s): Organization,Person
+
+=== 9. FAQ accordion markup counts (dist/faq) ===
+h3.faq-h: 13, buttons: 13, aria-expanded: 14, aria-controls: 13, regions: 13
+<h2 class="visually-hidden">Questions and answers
+
+=== 10. TOOL_URL / old tool names in tracked files ===
+src/content/site.ts:8:export const TOOL_URL = "/workload-check/";
+
+=== 11. flowpoint.sbs in llms.txt ===
+public/llms.txt:7:Free tool: Certificate Workload Check at https://flowpoint.sbs/workload-check/ (eight questions, no login, result on screen and by email)
+public/llms.txt:15:- /workload-check — The free Certificate Workload Check. Eight questions, one per screen, a receipt with the arithmetic, and the result by email.
+dist/llms.txt:7:Free tool: Certificate Workload Check at https://flowpoint.sbs/workload-check/ (eight questions, no login, result on screen and by email)
+dist/llms.txt:15:- /workload-check — The free Certificate Workload Check. Eight questions, one per screen, a receipt with the arithmetic, and the result by email.
+
+=== 7b. A1 (corrected): first element after <body> per built page ===
+dist/404.html                              <a class="skip-link" href="#main">Skip to cont
+dist/404/index.html                        <a class="skip-link" href="#main">Skip to cont
+dist/_kit/index.html                       <a class="skip-link" href="#main">Skip to cont
+dist/about/index.html                      <a class="skip-link" href="#main">Skip to cont
+dist/book/confirmed/index.html             <a class="skip-link" href="#main">Skip to cont
+dist/book/index.html                       <a class="skip-link" href="#main">Skip to cont
+dist/book/manage/index.html                <a class="skip-link" href="#main">Skip to cont
+dist/colophon/index.html                   <a class="skip-link" href="#main">Skip to cont
+dist/contact/index.html                    <a class="skip-link" href="#main">Skip to cont
+dist/faq/index.html                        <a class="skip-link" href="#main">Skip to cont
+dist/index.html                            <a class="skip-link" href="#main">Skip to cont
+dist/packages/index.html                   <a class="skip-link" href="#main">Skip to cont
+dist/privacy/index.html                    <a class="skip-link" href="#main">Skip to cont
+dist/product/index.html                    <a class="skip-link" href="#main">Skip to cont
+dist/terms/index.html                      <a class="skip-link" href="#main">Skip to cont
+dist/trust/index.html                      <a class="skip-link" href="#main">Skip to cont
+dist/unsubscribe/index.html                <a class="skip-link" href="#main">Skip to cont
+dist/workload-check/index.html             <a class="skip-link" href="#main">Skip to cont
+
+=== 4b. absolute href/src NOT on flowpoint.sbs ===
+
+=== stamp symbol markup in dist/index.html ===
+<symbol id="stamp-mark" viewBox="0 0 260 120">
+
+=== order: stamp defs vs footer in dist/index.html ===
+symbol@32769 footer@29097

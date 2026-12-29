@@ -12,6 +12,10 @@ import { renderContact } from "../src/pages/contact.ts";
 import { renderPrivacy, renderTerms } from "../src/pages/legal.ts";
 import { renderTrust } from "../src/pages/trust.ts";
 import { renderFaq } from "../src/pages/faq.ts";
+import { renderPackages } from "../src/pages/packages.ts";
+import { renderNotFound } from "../src/pages/misc.ts";
+import { screenImages } from "../src/content/screens.generated.ts";
+import { photos } from "../src/content/photos.generated.ts";
 
 const root = process.cwd();
 
@@ -76,10 +80,17 @@ test("only the legal pages keep {{...}} tokens", () => {
 test("header: no squiggle wordmark, mobile menu has Close and primary Book a call", () => {
   const html = renderHome();
   assert.equal(html.includes("brand-flow"), false);
-  const menu = html.slice(html.indexOf('id="mobile-menu"'), html.indexOf("</header>"));
+  // The menu is a sibling AFTER </header>: a fixed panel inside the backdrop-filtered
+  // header would collapse to header height.
+  const menuStart = html.indexOf('id="mobile-menu"');
+  assert.ok(menuStart > html.indexOf("</header>"), "menu must render outside the header element");
+  const menu = html.slice(menuStart, html.indexOf("</main>"));
   assert.ok(menu.includes("data-menu-close"));
   assert.ok(menu.includes(">Close</button>"));
   assert.ok(menu.includes('class="btn btn--primary" href="/book/"'));
+  for (const label of ["Product", "Packages", "Trust", "FAQ", "Workload check", "About", "Contact"]) {
+    assert.ok(menu.includes(`>${label}</a>`), `mobile menu missing ${label}`);
+  }
 });
 
 test("sticky mobile CTA is not rendered on /book/ and /workload-check/", () => {
@@ -113,7 +124,7 @@ test("workload check: new lede, result note and Book a call, hours-led and neutr
 test("home: how-story, three lanes and full-width sim footer divider", () => {
   const html = renderHome();
   assert.ok(html.includes("data-how-story"));
-  assert.equal((html.match(/data-how-step>/g) ?? []).length, 4);
+  assert.equal((html.match(/data-how-step>/g) ?? []).length, 5);
   assert.equal((html.match(/data-lane="/g) ?? []).length, 3);
   // The footer divider sits outside the padded panel so it spans the whole card.
   assert.ok(html.includes("</div>\n    <p class=\"sim-footer\">"));
@@ -155,4 +166,81 @@ test("OG images: 8 PNGs at 1200x630 and meta tags point at PNG", () => {
   }
   assert.ok(fs.readFileSync(path.join(root, "src/pages/packages.ts"), "utf8").includes('og: "packages"'));
   assert.ok(fs.readFileSync(path.join(root, "src/pages/trust.ts"), "utf8").includes('og: "trust"'));
+});
+
+test("media: 21 screens in WebP and AVIF, each labelled sample data with size and alt", () => {
+  assert.equal(screenImages.length, 21);
+  for (const s of screenImages) {
+    assert.ok(s.width > 0 && s.height > 0, `${s.kind}-${s.frame} needs dimensions`);
+    assert.ok(s.alt.includes("Sample data"), `${s.kind}-${s.frame} alt must say Sample data`);
+    for (const ext of ["webp", "avif"]) {
+      const file = path.join(root, `public/media/screens/${s.kind}-${s.frame}.${ext}`);
+      assert.ok(fs.existsSync(file) && fs.statSync(file).size > 1000, `missing ${file}`);
+    }
+  }
+});
+
+test("home: hero devices, video section with captions, 3D host, no photo bands", () => {
+  const html = renderHome();
+  // Part 3: the hero is one composited image set, not two separate device renders.
+  assert.ok(html.includes("/media/screens/hero-set.avif") && html.includes("/media/screens/hero-set.webp"));
+  assert.equal(html.includes("hero-device--"), false);
+  assert.equal((html.match(/data-lane="/g) ?? []).length, 3);
+  assert.ok(html.includes('id="see-the-desk"') && html.includes("See the desk run."));
+  assert.ok(html.includes('preload="metadata"') && html.includes("playsinline") && html.includes("controls"));
+  assert.equal(html.includes("loop"), false);
+  assert.ok(html.includes('controlsList="nodownload"'));
+  assert.ok(html.includes('kind="captions"') && html.includes("desk-walkthrough.vtt"));
+  assert.equal(html.includes("video-transcript"), false);
+  assert.ok(html.includes("AI-generated voice. Sample data."));
+  assert.ok(html.includes("desk-walkthrough-poster.webp") && html.includes('data-src="/media/video/desk-walkthrough.webm"'));
+  assert.ok(html.includes('data-video-play'));
+  assert.equal((html.match(/data-stamp3d /g) ?? []).length, 1);
+  assert.ok(html.includes("/media/stamp-3d.webp") && html.includes("Press the stamp"));
+  assert.equal((html.match(/data-photo-band/g) ?? []).length, 0);
+  assert.equal(html.includes("hero-stage-photo"), false);
+});
+
+test("screens placed: product per verb, packages per tier, trust draft, 404 photo", () => {
+  const product = renderProduct();
+  for (const kind of ["inbox", "certificate", "draft", "activity"]) {
+    assert.ok(product.includes(`/media/screens/${kind}-card.webp`), `product missing ${kind}`);
+  }
+  const packages = renderPackages();
+  for (const kind of ["certificate", "inbox", "memory"]) {
+    assert.ok(packages.includes(`/media/screens/${kind}-card.webp`), `packages missing ${kind}`);
+  }
+  const trust = renderTrust();
+  assert.ok(trust.includes("/media/screens/draft-card.webp") && trust.includes("Approve button"));
+  assert.equal((trust.match(/data-stamp3d /g) ?? []).length, 1);
+  // Part 3: stock photos removed; trust and 404 use the studio backdrop instead.
+  assert.equal(trust.includes("/media/photos/"), false);
+  const notFound = renderNotFound();
+  assert.equal(notFound.includes("/media/photos/"), false);
+});
+
+test("photos: Part 3 audit removed all stock photos and bands; credits document the removal", () => {
+  const credits = fs.readFileSync(path.join(root, "docs/credits.md"), "utf8");
+  assert.ok(credits.includes("removed"), "credits.md must document the photo removal");
+  assert.equal(fs.existsSync(path.join(root, "public/media/photos")), false, "photo files must be removed");
+  for (const render of [renderHome, renderProduct, renderPackages, renderTrust, renderAbout, renderFaq, renderNotFound]) {
+    assert.equal(render().includes("photo-band"), false, "no photo bands may remain");
+  }
+});
+
+test("video: Part 3 cut with voice-over, sizes within budget, captions present", () => {
+  const limits: Record<string, number> = {
+    "desk-walkthrough-1080.mp4": 6,
+    "desk-walkthrough-720.mp4": 3.5,
+    "desk-walkthrough.webm": 6,
+  };
+  for (const [name, mb] of Object.entries(limits)) {
+    const file = path.join(root, "public/media/video", name);
+    assert.ok(fs.existsSync(file), `missing ${file}`);
+    assert.ok(fs.statSync(file).size <= mb * 1024 * 1024, `${name} is over ${mb} MB`);
+  }
+  assert.ok(fs.existsSync(path.join(root, "public/media/video/desk-walkthrough-poster.webp")));
+  assert.ok(fs.existsSync(path.join(root, "public/media/video/desk-walkthrough.vtt")));
+  const credits = fs.readFileSync(path.join(root, "docs/credits.md"), "utf8");
+  assert.ok(credits.includes("Kokoro"), "credits must record the voice model");
 });

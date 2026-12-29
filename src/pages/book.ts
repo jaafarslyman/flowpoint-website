@@ -80,21 +80,18 @@ export function renderBook(): string {
 
       <section class="booking-panel" data-step-panel="1" aria-labelledby="booking-pick-title">
         <h2 class="h3" id="booking-pick-title">Pick a time</h2>
-        <p class="tz-line">Times shown in <span class="tz-name" data-tz-label>your local time</span>. <button class="text-link tz-change" type="button" data-tz-change aria-expanded="false" aria-controls="tz-wrap">Change</button></p>
-        <div class="tz-wrap" id="tz-wrap" data-tz-wrap hidden>
-          <label for="tz-select">Time zone</label>
-          <div class="tz-row">
-            <select id="tz-select" data-tz-select></select>
-            <button class="btn btn--secondary btn--small" type="button" data-tz-apply>Use this time zone</button>
+        <div class="calendar" data-booking-calendar>
+          <div class="dp-mount" data-datepicker-mount></div>
+          <div class="slot-head" data-slot-head hidden>
+            <p class="slot-summary"><span data-slot-summary></span><span class="slot-zone"> · times in <span class="tz-name" data-tz-label>your local time</span> <button class="text-link tz-change" type="button" data-tz-change aria-expanded="false" aria-controls="tz-wrap">Change zone</button></span></p>
+            <div class="tz-wrap" id="tz-wrap" data-tz-wrap hidden>
+              <label for="tz-select">Time zone</label>
+              <div class="tz-row">
+                <select id="tz-select" data-tz-select></select>
+                <button class="btn btn--secondary btn--small" type="button" data-tz-apply>Use this time zone</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="calendar">
-          <div class="calendar-head">
-            <button class="week-btn mono" type="button" data-week-prev aria-label="Previous week">Previous</button>
-            <p class="week-label mono" data-week-label aria-live="polite">Loading...</p>
-            <button class="week-btn mono" type="button" data-week-next aria-label="Next week">Next</button>
-          </div>
-          <div class="week-strip" role="group" aria-label="Choose a day" data-week-strip></div>
           <div class="slot-area" aria-live="polite" data-slot-area>
             <p class="loading-line mono">${esc(c.states.loading)}</p>
           </div>

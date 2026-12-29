@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ args: ["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"] });
+const c = await b.newContext({ viewport:{width:1440,height:1000}, deviceScaleFactor:1 });
+const p = await c.newPage();
+await p.goto("http://127.0.0.1:3000/", { waitUntil:"networkidle" });
+await p.waitForTimeout(1200);
+await p.screenshot({ path:".tmp-media/home-top.png" });
+const info = await p.evaluate(() => ({ pics:[...document.querySelectorAll(".hero-pic img")].map(i=>i.currentSrc.split("/").pop()), stage: !!document.querySelector(".hero-stage") }));
+console.log(JSON.stringify(info));
+await p.goto("http://127.0.0.1:3000/features/", { waitUntil:"networkidle" }).catch(()=>{});
+await b.close();

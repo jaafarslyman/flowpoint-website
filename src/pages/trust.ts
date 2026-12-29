@@ -1,5 +1,6 @@
 import { TRUST_COPY } from "../content/pages/trust.ts";
 import { layout } from "../templates/layout.ts";
+import { screenPicture, stamp3dBlock } from "../templates/media.ts";
 import { esc } from "../templates/ui.ts";
 
 const c = TRUST_COPY;
@@ -19,6 +20,29 @@ export function renderTrust(): string {
   <div class="container page-hero-inner">
     <h1 class="display-2">${esc(c.h1)}</h1>
     <p class="lede page-lede">${esc(c.lede)}</p>
+  </div>
+</section>
+<section class="section section--paper trust-draft-section" aria-labelledby="trust-draft-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <h2 class="h2" id="trust-draft-title">Every draft shows its sources.</h2>
+      <p class="section-sub">A person reads the draft, checks the citation and clicks Approve. FlowPoint never sends on its own.</p>
+    </div>
+    <div class="trust-desk" data-reveal>
+      <figure class="trust-shot">
+        <div class="tilt-frame">${screenPicture("draft", "card", { sizes: "(min-width: 901px) 760px, 92vw" })}</div>
+        <figcaption>Sample data. Draft reply with two cited sources and the Approve button.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+<section class="section section--ink trust-stamp-section" aria-labelledby="trust-stamp-title">
+  <div class="container trust-stamp-grid">
+    <div data-reveal>
+      <h2 class="h2" id="trust-stamp-title">Approved means a person approved it.</h2>
+      <p class="lede">Scroll here, hover or tap the stamp to press it. Sample certificate, sample mark: in the desk, a person clicks Approve and the log records it.</p>
+    </div>
+    <div data-reveal>${stamp3dBlock("stamp3d--trust")}</div>
   </div>
 </section>
 <section class="section section--paper">

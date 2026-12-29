@@ -339,6 +339,8 @@ function initMagnetic(): void {
 // Gentle reveal on scroll: translate 16px + fade. Off for prefers-reduced-motion.
 function initReveal(): void {
   if (prefersReducedMotion()) return;
+  // Phones keep the static layout: no ScrollTrigger instances on small screens.
+  if (window.matchMedia("(max-width: 900px)").matches) return;
   const nodes = gsap.utils.toArray<HTMLElement>("[data-reveal], .rule-item, .package-block, .trust-note, .faq-aside, .contact-aside, .about-slip, .workload-note");
   if (nodes.length === 0) return;
   nodes.forEach((node) => {
@@ -381,6 +383,123 @@ function initFaq(): void {
   });
 }
 
+// "See the desk run" video: native controls, no autoplay, no loop. Sources load with
+// metadata when the section nears the viewport. A large centered play button covers the
+// poster before the first play. Keyboard on the video: Space toggles, Left/Right seek 5 s,
+// M mutes.
+type ConnectionLike = { saveData?: boolean; effectiveType?: string };
+export function networkCalm(): boolean {
+  const conn = (navigator as Navigator & { connection?: ConnectionLike }).connection;
+  if (!conn) return false;
+  return Boolean(conn.saveData) || /(^|-)2g$/.test(conn.effectiveType ?? "");
+}
+
+function initDemoVideo(): void {
+  const root = document.querySelector<HTMLElement>("[data-video-root]");
+  if (!root) return;
+  const video = root.querySelector<HTMLVideoElement>("[data-demo-video]");
+  const button = root.querySelector<HTMLButtonElement>("[data-video-play]");
+  if (!video || !button) return;
+  let loaded = false;
+  const load = (): void => {
+    if (loaded) return;
+    loaded = true;
+    // Chrome ignores the media attribute on a <source> inside <video>, so pick the cut
+    // here: phones get the 720p file, wider screens get 1080p (WebM first).
+    const small = window.matchMedia("(max-width: 720px)").matches;
+    video.querySelectorAll<HTMLSourceElement>("source[data-src]").forEach((source) => {
+      const isMobile = source.hasAttribute("data-mobile");
+      if (small !== isMobile) return;
+      if (source.dataset.src) source.src = source.dataset.src;
+    });
+    video.load();
+  };
+  const sync = (): void => {
+    const playing = !video.paused && !video.ended;
+    root.classList.toggle("is-playing", playing);
+    // The overlay covers the poster only before the first play.
+    button.hidden = playing || video.currentTime > 0;
+  };
+  const toggle = (): void => {
+    if (video.paused) {
+      load();
+      video.play().then(sync).catch(sync);
+    } else {
+      video.pause();
+    }
+  };
+  button.addEventListener("click", toggle);
+  video.addEventListener("play", sync);
+  video.addEventListener("playing", sync);
+  video.addEventListener("pause", sync);
+  video.addEventListener("ended", sync);
+  video.addEventListener("seeked", sync);
+  video.addEventListener("keydown", (event) => {
+    if (event.key === " " || event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      toggle();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 5);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      video.currentTime = Math.max(0, video.currentTime - 5);
+    } else if (event.key.toLowerCase() === "m") {
+      event.preventDefault();
+      video.muted = !video.muted;
+    }
+  });
+  // Fetch metadata only when the section nears the viewport.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        load();
+      }
+    },
+    { rootMargin: "300px 0px" },
+  );
+  observer.observe(root);
+  sync();
+}
+
+// 3D stamp press: lazy chunk, only near the viewport on capable devices.
+function initStamp3D(): void {
+  const hosts = Array.from(document.querySelectorAll<HTMLElement>("[data-stamp3d]"));
+  if (hosts.length === 0) return;
+  const markStatic = (): void =>
+    hosts.forEach((host) => (host.closest(".stamp3d-wrap") ?? host).classList.add("is-static"));
+  if (prefersReducedMotion() || networkCalm()) {
+    markStatic();
+    return;
+  }
+  let capable = false;
+  try {
+    const probe = document.createElement("canvas");
+    capable = Boolean(probe.getContext("webgl2"));
+  } catch {
+    capable = false;
+  }
+  if (!capable) {
+    markStatic();
+    return;
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const host = entry.target as HTMLElement;
+        observer.unobserve(host);
+        import("./stamp3d.ts")
+          .then((mod) => mod.mountStamp3D(host))
+          .catch(() => host.classList.add("is-static"));
+      }
+    },
+    { rootMargin: "350px 0px" },
+  );
+  hosts.forEach((host) => observer.observe(host));
+}
+
 // Kill ScrollTriggers on page exit (route change) and clean up View Transition hooks.
 function initCleanup(): void {
   window.addEventListener("pagehide", () => {
@@ -397,6 +516,8 @@ function start(): void {
   initStartedAt();
   initReveal();
   initFaq();
+  initDemoVideo();
+  initStamp3D();
   initCleanup();
 }
 

@@ -57,6 +57,17 @@ export const NAV_ITEMS = [
   { label: "About", href: "/about/" },
 ] as const;
 
+// Mobile menu order, fixed by the brief: the seven destinations, then the CTA.
+export const MOBILE_NAV_ITEMS = [
+  { label: "Product", href: "/product/" },
+  { label: "Packages", href: "/packages/" },
+  { label: "Trust", href: "/trust/" },
+  { label: "FAQ", href: "/faq/" },
+  { label: "Workload check", href: "/workload-check/" },
+  { label: "About", href: "/about/" },
+  { label: "Contact", href: "/contact/" },
+] as const;
+
 export const FOOTER_COLUMNS = [
   {
     heading: "Site",

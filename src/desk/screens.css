@@ -1,0 +1,969 @@
+/* FlowPoint desk product screens. Built from the site tokens; used to render
+   static screen images and as the visual language of the scripted demo. */
+
+.screen {
+  --s-bg: #fbf9f4;
+  --s-ink: #0a0b0d;
+  --s-mut: #5a5c63;
+  --s-line: #e3ddd0;
+  --s-bone: #f3efe7;
+  --s-graphite: #14161a;
+  --s-green: #2f6f62;
+  --s-signal: #ff4b1f;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--s-bg);
+  color: var(--s-ink);
+  font-family: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.screen * {
+  box-sizing: border-box;
+}
+.screen__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--s-graphite);
+  color: #f3efe7;
+  flex: 0 0 auto;
+}
+.screen__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 22px;
+  line-height: 1;
+}
+.screen__brand svg {
+  width: 22px;
+  height: auto;
+  display: block;
+}
+.screen__nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 10px;
+}
+.screen__nav span {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #b9b4a6;
+}
+.screen__nav span.on {
+  background: rgba(243, 239, 231, 0.12);
+  color: #f3efe7;
+}
+.screen__tag {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border: 1px solid rgba(243, 239, 231, 0.28);
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f3efe7;
+  background: rgba(243, 239, 231, 0.06);
+  white-space: nowrap;
+}
+.screen__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+.screen__rail {
+  flex: 0 0 148px;
+  border-right: 1px solid var(--s-line);
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #f7f4ec;
+}
+.screen__rail span {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--s-mut);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.screen__rail span.on {
+  background: #fff;
+  color: var(--s-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(10, 11, 13, 0.06), 0 4px 12px rgba(10, 11, 13, 0.05);
+}
+.screen__rail em {
+  font-style: normal;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--s-mut);
+}
+.screen__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 22px 24px;
+  overflow: hidden;
+}
+.screen__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.screen__head h3 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1.05;
+  margin: 0;
+}
+.screen__meta {
+  color: var(--s-mut);
+  font-size: 13px;
+}
+.screen__card {
+  background: #fff;
+  border: 1px solid var(--s-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(10, 11, 13, 0.04), 0 6px 16px rgba(10, 11, 13, 0.05);
+}
+
+/* Inbox */
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inbox-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 13px 14px;
+}
+.inbox-row.sel {
+  border-color: var(--s-ink);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 11, 13, 0.06), 0 10px 26px rgba(10, 11, 13, 0.08);
+}
+.inbox-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--s-bone);
+  color: var(--s-ink);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+.inbox-from {
+  font-weight: 600;
+  font-size: 15px;
+}
+.inbox-sub {
+  font-size: 14px;
+  color: var(--s-mut);
+  margin-top: 2px;
+}
+.inbox-time {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--s-mut);
+  white-space: nowrap;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--s-line);
+  background: #fff;
+  color: var(--s-mut);
+  white-space: nowrap;
+}
+.badge--ink {
+  background: var(--s-ink);
+  border-color: var(--s-ink);
+  color: #f3efe7;
+}
+.badge--green {
+  background: #e6f0ed;
+  border-color: #bfd8d2;
+  color: #235a4f;
+}
+.badge--warn {
+  background: #fbede8;
+  border-color: #f1c9bd;
+  color: #8f2c17;
+}
+
+/* Draft */
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.draft-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--s-line);
+}
+.draft-to {
+  font-size: 13px;
+  color: var(--s-mut);
+}
+.draft-to strong {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+.draft-body {
+  padding: 14px 18px 2px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.draft-body p {
+  margin: 0 0 9px;
+  max-width: none;
+}
+.cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  margin-left: 3px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--s-bone);
+  border: 1px solid #cfc8b8;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--s-ink);
+  vertical-align: 1px;
+}
+.sources {
+  margin: 4px 18px 10px;
+  border: 1px solid var(--s-line);
+  border-radius: 12px;
+  background: #f8f5ee;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+.sources__title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-mut);
+}
+.source {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.source__n {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--s-ink);
+  color: #f3efe7;
+  display: grid;
+  place-items: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+}
+.source__doc {
+  font-weight: 600;
+  font-size: 14px;
+}
+.source__passage {
+  font-size: 13px;
+  color: var(--s-mut);
+  margin-top: 2px;
+}
+.draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 12px;
+  border-top: 1px solid var(--s-line);
+  background: #fff;
+  margin-top: auto;
+}
+.draft-actions .grow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--s-mut);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c98a2b;
+  display: inline-block;
+}
+.btn-s {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1.5px solid var(--s-ink);
+  white-space: nowrap;
+}
+.btn-s--ghost {
+  background: transparent;
+  color: var(--s-ink);
+  border-color: #c9c3b6;
+}
+.btn-s--ink {
+  background: var(--s-ink);
+  color: #f3efe7;
+  border-color: var(--s-ink);
+}
+
+/* Certificate request card */
+.cert {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 14px;
+}
+.cert-fields {
+  padding: 14px 16px;
+}
+.cert-field {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--s-line);
+  align-items: baseline;
+}
+.cert-field:last-child {
+  border-bottom: 0;
+}
+.cert-field dt {
+  font-size: 13px;
+  color: var(--s-mut);
+  margin: 0;
+}
+.cert-field dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cert-field dd small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--s-mut);
+  margin-top: 2px;
+}
+.cert-field--confirm dd {
+  color: #8f2c17;
+}
+.cert-side {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8f5ee;
+}
+.cert-doc {
+  border: 1px solid var(--s-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 12px;
+  flex: 1;
+}
+.cert-doc__k {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--s-mut);
+}
+.cert-doc__t {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 24px;
+  line-height: 1.05;
+  margin: 4px 0 10px;
+}
+.cert-doc__line {
+  height: 7px;
+  border-radius: 4px;
+  background: #ece8df;
+  margin-bottom: 6px;
+}
+.cert-doc__line.short {
+  width: 62%;
+}
+.cert-doc__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #e6f0ed;
+  color: #235a4f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Client memory */
+.memory {
+  display: grid;
+  gap: 10px;
+}
+.memory-note {
+  padding: 13px 15px;
+}
+.memory-k {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--s-mut);
+  margin-bottom: 5px;
+}
+.memory-v {
+  font-size: 15px;
+}
+.memory-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+/* Activity log */
+.log {
+  display: flex;
+  flex-direction: column;
+}
+.log-row {
+  display: grid;
+  grid-template-columns: 82px 26px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--s-line);
+}
+.log-row:last-child {
+  border-bottom: 0;
+}
+.log-time {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--s-mut);
+  padding-top: 2px;
+  white-space: nowrap;
+}
+.log-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--s-bone);
+  color: var(--s-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.log-ico--done {
+  background: var(--s-green);
+  color: #fbf9f4;
+}
+.log-what {
+  font-size: 14px;
+  font-weight: 600;
+}
+.log-detail {
+  font-size: 13px;
+  color: var(--s-mut);
+  margin-top: 2px;
+}
+.log-who {
+  font-size: 12px;
+  color: var(--s-mut);
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+/* Phone layout adjustments */
+.is-phone .screen {
+  font-size: 14px;
+}
+.is-phone .screen__nav,
+.is-phone .screen__rail {
+  display: none;
+}
+.is-phone .screen__bar {
+  padding: 12px 14px;
+}
+.is-phone .screen__main {
+  padding: 16px 14px;
+}
+.is-phone .screen__head h3 {
+  font-size: 25px;
+}
+.is-phone .cert {
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-phone .cert-field {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+.is-phone .cert-side {
+  display: none;
+}
+.is-phone .draft-head {
+  display: block;
+}
+.is-phone .draft-head .badge {
+  margin-top: 8px;
+}
+.is-phone .draft-body {
+  padding: 10px 12px 0;
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+.is-phone .draft-body p {
+  margin-bottom: 6px;
+}
+.is-phone .source__doc {
+  font-size: 12.5px;
+}
+.is-phone .source__passage {
+  font-size: 11.5px;
+}
+.is-phone .draft-actions .grow {
+  font-size: 11px;
+}
+.is-phone .sources {
+  margin: 4px 12px 10px;
+  padding: 10px;
+}
+.is-phone .draft-actions {
+  padding: 10px 12px 12px;
+}
+.is-phone .inbox-row {
+  grid-template-columns: 30px minmax(0, 1fr);
+}
+.is-phone .inbox-time {
+  display: none;
+}
+.is-phone .log-row {
+  grid-template-columns: 64px 22px minmax(0, 1fr);
+}
+.is-phone .log-who {
+  display: none;
+}
+
+/* Device frames (rendered on their own; not shipped as site CSS) */
+body.render {
+  margin: 0;
+  background: transparent;
+}
+.frame {
+  display: inline-block;
+  position: relative;
+}
+/* Part 3: SVG floor shadow under the device and a subtle screen reflection. */
+.frame-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -26px;
+  width: 100%;
+  height: 40px;
+  pointer-events: none;
+}
+.frame--phone .frame-floor {
+  bottom: -28px;
+  height: 52px;
+}
+.screen-reflection {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.frame--card {
+  --card-h: 570px;
+  width: 900px;
+  padding: 0;
+}
+.frame--card .screen {
+  width: 900px;
+  height: var(--card-h);
+  border-radius: 18px;
+  border: 1px solid #e3ddd0;
+  box-shadow: 0 2px 4px rgba(10, 11, 13, 0.05), 0 16px 40px rgba(10, 11, 13, 0.12);
+}
+
+.frame--laptop {
+  width: 1000px;
+  padding: 0 0 0 0;
+}
+.laptop-lid {
+  width: 860px;
+  margin: 0 auto;
+  padding: 14px 14px 10px;
+  background: #14161a;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), 0 24px 60px rgba(10, 11, 13, 0.35);
+  position: relative;
+}
+.laptop-cam {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2c2e33;
+  margin: 0 auto 8px;
+}
+.laptop-screen {
+  width: 100%;
+  height: 520px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fbf9f4;
+  position: relative;
+}
+.frame--laptop.frame--tall .laptop-screen {
+  height: 620px;
+}
+.laptop-screen .screen {
+  width: 100%;
+  height: 100%;
+  font-size: 12.5px;
+}
+.laptop-screen .screen__bar {
+  padding: 10px 14px;
+}
+.laptop-screen .screen__brand {
+  font-size: 18px;
+}
+.laptop-screen .screen__nav span {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.laptop-screen .screen__tag {
+  font-size: 10px;
+}
+.laptop-screen .screen__rail {
+  flex-basis: 122px;
+  padding: 12px 8px;
+}
+.laptop-screen .screen__rail span {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+.laptop-screen .screen__main {
+  padding: 16px 18px;
+}
+.laptop-screen .screen__head h3 {
+  font-size: 25px;
+}
+.laptop-screen .inbox-row {
+  padding: 9px 11px;
+}
+.laptop-screen .inbox-from {
+  font-size: 13px;
+}
+.laptop-screen .inbox-sub,
+.laptop-screen .inbox-time {
+  font-size: 12px;
+}
+.laptop-screen .badge {
+  font-size: 10.5px;
+  padding: 2px 7px;
+}
+.laptop-screen .cert-field {
+  grid-template-columns: 128px minmax(0, 1fr);
+  padding: 8px 0;
+}
+.laptop-screen .cert-field dt,
+.laptop-screen .cert-field dd,
+.laptop-screen .memory-v {
+  font-size: 13px;
+}
+.laptop-screen .memory-note {
+  padding: 10px 12px;
+}
+.laptop-screen .memory-k {
+  font-size: 10px;
+}
+.laptop-screen .log-row {
+  padding: 8px 11px;
+}
+.laptop-screen .log-what {
+  font-size: 12.5px;
+}
+.laptop-screen .log-detail,
+.laptop-screen .log-time,
+.laptop-screen .log-who {
+  font-size: 11.5px;
+}
+.laptop-base {
+  width: 1000px;
+  height: 26px;
+  background: linear-gradient(#3a3d42, #23252a 55%, #14161a);
+  border-radius: 0 0 18px 18px / 0 0 16px 16px;
+  position: relative;
+  box-shadow: 0 16px 28px rgba(10, 11, 13, 0.28);
+}
+.laptop-base::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  width: 140px;
+  height: 12px;
+  background: #1a1c20;
+  border-radius: 0 0 12px 12px;
+}
+/* Part 3: modern phone, thin bezel. 540px wide so a 3x render is 1620px (>= 1600). */
+.frame--phone {
+  width: 540px;
+}
+.phone-body {
+  width: 540px;
+  height: 1080px;
+  border-radius: 72px;
+  background: #14161a;
+  padding: 14px;
+  box-shadow: none;
+  position: relative;
+}
+.frame--phone.frame--tall .phone-body {
+  height: 1480px;
+}
+.frame--phone.frame--tall .phone-screen .screen {
+  font-size: 16px;
+}
+.phone-body::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 132px;
+  height: 30px;
+  border-radius: 999px;
+  background: #0a0b0d;
+  z-index: 2;
+}
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 60px;
+  overflow: hidden;
+  background: #fbf9f4;
+  padding-top: 40px;
+  position: relative;
+}
+.phone-screen .screen {
+  height: 100%;
+}
+
+/* Part 3 device frames: the chrome (lid, base, buttons, notch) is drawn as real SVG.
+   The screen is an HTML layer placed on the SVG's screen well. */
+.frame-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.frame-screen {
+  position: absolute;
+  overflow: hidden;
+  background: #fbf9f4;
+}
+.frame-notch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.frame--laptop {
+  width: 1000px;
+}
+.frame--laptop .frame-screen {
+  border-radius: 8px;
+}
+.frame--laptop .frame-screen .screen {
+  height: 100%;
+  font-size: 12.5px;
+}
+.frame--laptop .screen__bar {
+  padding: 10px 14px;
+}
+.frame--laptop .screen__brand {
+  font-size: 18px;
+}
+.frame--laptop .screen__nav span {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.frame--laptop .screen__tag {
+  font-size: 10px;
+}
+.frame--laptop .screen__rail {
+  flex-basis: 122px;
+  padding: 12px 8px;
+}
+.frame--laptop .screen__rail span {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+.frame--laptop .screen__main {
+  padding: 16px 18px;
+}
+.frame--laptop .screen__head h3 {
+  font-size: 25px;
+}
+.frame--laptop .inbox-row {
+  padding: 9px 11px;
+}
+.frame--laptop .inbox-from {
+  font-size: 13px;
+}
+.frame--laptop .inbox-sub,
+.frame--laptop .inbox-time {
+  font-size: 12px;
+}
+.frame--laptop .badge {
+  font-size: 10.5px;
+  padding: 2px 7px;
+}
+.frame--laptop .cert-field {
+  grid-template-columns: 128px minmax(0, 1fr);
+  padding: 8px 0;
+}
+.frame--laptop .cert-field dt,
+.frame--laptop .cert-field dd,
+.frame--laptop .memory-v {
+  font-size: 13px;
+}
+.frame--laptop .memory-note {
+  padding: 10px 12px;
+}
+.frame--laptop .memory-k {
+  font-size: 10px;
+}
+.frame--laptop .log-row {
+  padding: 8px 11px;
+}
+.frame--laptop .log-what {
+  font-size: 12.5px;
+}
+.frame--laptop .log-detail,
+.frame--laptop .log-time,
+.frame--laptop .log-who {
+  font-size: 11.5px;
+}
+/* Part 3: a 400px phone at 4x is 1600px wide. The frame height follows the screen content,
+   so no part of the phone screen is empty. */
+.frame--phone {
+  width: 400px;
+}
+.frame--phone .frame-screen {
+  border-radius: 44px;
+  padding-top: 40px;
+  box-sizing: border-box;
+}
+.frame--phone .frame-screen .screen {
+  height: 100%;
+}
+.is-phone .screen__main {
+  display: flex;
+  flex-direction: column;
+}
+.is-phone .draft,
+.is-phone .inbox-list,
+.is-phone .log,
+.is-phone .memory {
+  flex: 1 1 auto;
+}
+
+/* Hero: one composited image of the laptop and the phone on the studio sweep. */
+.hero-shot {
+  position: relative;
+  width: 900px;
+  height: 620px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(243, 239, 231, 0.055) 0%, rgba(243, 239, 231, 0) 40%),
+    repeating-linear-gradient(0deg, rgba(243, 239, 231, 0.04) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(90deg, rgba(243, 239, 231, 0.04) 0 1px, transparent 1px 48px),
+    linear-gradient(180deg, #242830 0%, #14161a 58%, #0a0b0d 100%);
+}
+.hero-shot::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 6%;
+  bottom: 16px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(50% 100% at 50% 50%, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-shot-lap {
+  position: absolute;
+  left: 20px;
+  top: 24px;
+  z-index: 1;
+  zoom: 0.68;
+}
+.hero-shot-phone {
+  position: absolute;
+  right: 34px;
+  bottom: 28px;
+  z-index: 2;
+  zoom: 0.46;
+  transform: rotate(3deg);
+  transform-origin: 50% 50%;
+}

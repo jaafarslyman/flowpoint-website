@@ -1,0 +1,428 @@
+/* PART 2 media: desk screens, photos, walkthrough video, 3D stamp press and tilt. */
+
+.screen-pic {
+  display: block;
+  width: 100%;
+}
+.screen-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.photo-pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.photo-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tilt-frame {
+  transform-style: preserve-3d;
+  transition: transform var(--dur-2, 0.35s) var(--ease-out, ease);
+  will-change: transform;
+}
+
+/* ---------- Home hero composition (Part 3) ----------
+   One image set: the laptop, the phone and their SVG frames are composited with the
+   studio backdrop into a single picture, so they share one light and one shadow. */
+.hero-stage {
+  position: relative;
+  margin-bottom: var(--space-3);
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(243, 239, 231, 0.08);
+  background: #0a0b0d;
+}
+.hero-stage .hero-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- Photo bands and backgrounds ---------- */
+.photo-band {
+  position: relative;
+  height: clamp(120px, 15vw, 210px);
+  overflow: hidden;
+  background: var(--graphite);
+}
+.photo-band .photo-pic img {
+  object-position: 50% 50%;
+}
+
+/* ---------- "See the desk run" video section ---------- */
+.video-wrap {
+  /* Full container width, 1120px max (Part 3 player spec). */
+  display: block;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.video-tag-inline {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bone);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-75);
+  vertical-align: middle;
+}
+.video-frame {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d0e11;
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow-md);
+  aspect-ratio: 16 / 9;
+}
+.video-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+.video-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: var(--bone);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition: transform var(--dur-2, 0.35s) var(--ease-out, ease), background var(--dur-2, 0.35s) var(--ease-out, ease);
+}
+.video-play:hover {
+  background: #fff;
+  transform: translate(-50%, -50%) translateY(-1px);
+}
+.video-play[hidden] {
+  display: none;
+}
+.video-play-icon {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+.video-tag {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 239, 231, 0.3);
+  background: rgba(10, 11, 13, 0.78);
+  color: var(--bone);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.video-transcript {
+  background: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+.video-transcript-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.6rem;
+  line-height: 1.1;
+  margin: 0 0 var(--space-2);
+}
+.video-transcript-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.video-transcript-list .mono {
+  display: inline-block;
+  min-width: 3.2em;
+  color: var(--ink-60);
+  font-size: 0.8125rem;
+}
+.video-note {
+  margin-top: var(--space-3);
+  color: var(--ink-60);
+  font-size: 0.875rem;
+}
+
+/* ---------- Product page: one screen per verb ---------- */
+.verb-card-shot {
+  margin: var(--space-2) 0 0;
+}
+
+/* ---------- Part 3: matching screen at the top of each named product section.
+   Desktop alternates sides; mobile is full width. ---------- */
+.prose-shot {
+  margin: 0;
+  align-self: start;
+}
+.prose-shot .screen-pic img {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+.prose-shot figcaption {
+  margin-top: 0.6rem;
+  color: var(--ink-60);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+@media (min-width: 901px) {
+  .prose-section--split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .prose-section--split > .prose-copy {
+    grid-column: 1;
+  }
+  .prose-section--split > .prose-shot {
+    grid-column: 2;
+    margin-top: 0;
+    max-width: none;
+  }
+  .prose-section--split.prose-section--flip > .prose-copy {
+    grid-column: 2;
+  }
+  .prose-section--split.prose-section--flip > .prose-shot {
+    grid-column: 1;
+  }
+}
+@media (max-width: 900px) {
+  .prose-section > .prose-shot {
+    margin-top: var(--space-3);
+  }
+}
+.verb-card-shot figcaption,
+.package-shot figcaption {
+  margin-top: 0.6rem;
+  color: var(--ink-60);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* ---------- Packages page: one screen per tier ---------- */
+.package-shot {
+  margin: 0 0 var(--space-4);
+  max-width: 640px;
+}
+
+/* ---------- Trust: draft on a desk photo + 3D stamp ---------- */
+.trust-desk {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: var(--graphite);
+  box-shadow: var(--shadow-ink, 0 24px 60px rgba(0, 0, 0, 0.45));
+}
+.trust-desk-photo {
+  position: absolute;
+  inset: 0;
+}
+.trust-desk-photo .photo-pic img {
+  object-position: 50% 55%;
+}
+.trust-desk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 11, 13, 0.3) 0%, rgba(10, 11, 13, 0.62) 100%);
+}
+.trust-shot {
+  position: relative;
+  z-index: 2;
+  margin: 0 auto;
+  max-width: 760px;
+}
+.trust-shot figcaption {
+  margin-top: 0.9rem;
+  color: var(--bone);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.trust-stamp-section {
+  padding-block: var(--section-pad);
+}
+.trust-stamp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+.trust-stamp-grid .lede {
+  color: var(--bone-dim);
+  margin-top: var(--space-2);
+  max-width: 42ch;
+}
+
+/* ---------- 3D stamp press ---------- */
+.signoff-visual {
+  min-width: 0;
+}
+.signoff-note {
+  margin-top: var(--space-2);
+  color: var(--bone-dim);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  max-width: 54ch;
+}
+.stamp3d {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line-ink, rgba(243, 239, 231, 0.14));
+  background: radial-gradient(120% 100% at 30% 12%, #242830 0%, #14161a 56%, #0a0b0d 100%);
+  box-shadow: var(--shadow-ink, 0 24px 60px rgba(0, 0, 0, 0.45));
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.stamp3d-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.stamp3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.stamp3d.is-live .stamp3d-canvas {
+  opacity: 1;
+}
+.stamp3d.is-live .stamp3d-fallback {
+  opacity: 0;
+  visibility: hidden;
+}
+/* Part 3: the button sits below the scene, outside the paper. */
+.stamp3d-wrap {
+  position: relative;
+}
+.stamp3d-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: var(--bone);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.stamp3d-btn:hover {
+  background: #fff;
+}
+.stamp3d-wrap.is-static .stamp3d-btn {
+  display: none;
+}
+.stamp3d.is-static {
+  cursor: default;
+}
+
+/* ---------- 404 page photo ---------- */
+.notfound-section {
+  position: relative;
+  overflow: hidden;
+}
+.notfound-bg {
+  position: absolute;
+  inset: 0;
+}
+.notfound-bg .photo-pic img {
+  object-position: 50% 45%;
+}
+.notfound-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--paper) 0%, rgba(251, 249, 244, 0.94) 46%, rgba(251, 249, 244, 0.5) 100%);
+}
+.notfound-wrap {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- Subtle CSS 3D tilt (desktop hover only) ---------- */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pkg-card:hover {
+    transform: perspective(1000px) rotateX(2.5deg) rotateY(-4deg) translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+  .package-shot .tilt-frame:hover,
+  .verb-card-shot .tilt-frame:hover {
+    transform: perspective(1000px) rotateX(2deg) rotateY(-4deg) translateY(-2px);
+  }
+  .trust-shot .tilt-frame:hover {
+    transform: perspective(1200px) rotateX(1.5deg) rotateY(3deg);
+  }
+
+}
+
+@media (max-width: 900px) {
+  .video-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trust-stamp-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .video-play {
+    font-size: 0.875rem;
+    padding: 10px 16px;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .trust-desk {
+    padding: 0.75rem 0.75rem 1rem;
+    border-radius: 18px;
+  }
+  .notfound-section::before {
+    background: linear-gradient(180deg, rgba(251, 249, 244, 0.95) 0%, rgba(251, 249, 244, 0.82) 60%, rgba(251, 249, 244, 0.72) 100%);
+  }
+}
